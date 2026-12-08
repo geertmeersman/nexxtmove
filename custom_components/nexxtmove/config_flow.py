@@ -14,7 +14,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
-from homeassistant.helpers.typing import UNDEFINED
+from homeassistant.helpers.typing import Undefined
 import voluptuous as vol
 
 from .client import NexxtmoveClient
@@ -165,7 +165,7 @@ class NexxtmoveOptionsFlow(NexxtmoveCommonFlow, OptionsFlow):
             self.hass.config_entries.async_update_entry(
                 self.config_entry,
                 data=new_data,
-                title=self.new_title or UNDEFINED,
+                title=self.new_title or Undefined,
             )
             self.hass.async_create_task(
                 self.hass.config_entries.async_reload(self._config_entry_id)
