@@ -1,5 +1,15 @@
 # Changelog
 
+## [v1.3.2](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2) (2026-12-08)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.1...v1.3.2)
+
+**Merged pull requests:**
+
+- fix: replace deprecated UNDEFINED with Undefined from homeassistant.helpers.typing [\#289](https://github.com/geertmeersman/nexxtmove/pull/289) ([geertmeersman](https://github.com/geertmeersman))
+- chore\(deps\): bump github/codeql-action from 4.39.4 to 4.39.5 [\#288](https://github.com/geertmeersman/nexxtmove/pull/288) ([dependabot[bot]](https://github.com/apps/dependabot))
+- chore\(deps\): bump github/codeql-action from 4.39.3 to 4.39.4 [\#287](https://github.com/geertmeersman/nexxtmove/pull/287) ([dependabot[bot]](https://github.com/apps/dependabot))
+
 ## [v1.3.1](https://github.com/geertmeersman/nexxtmove/tree/v1.3.1) (2026-11-17)
 
 [Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.0...v1.3.1)
