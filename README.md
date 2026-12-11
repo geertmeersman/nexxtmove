@@ -1,66 +1,66 @@
 <img src="https://github.com/geertmeersman/nexxtmove/raw/main/custom_components/nexxtmove/brand/logo.png"
      alt="Nexxtmove"
      align="right"
-     style="width: 200px;margin-right: 10px;" />
+     style="width: 200px; margin-right: 10px;" />
 
 # Nexxtmove for Home Assistant
 
 A Home Assistant integration to monitor your EV charging and manage your charging points via the Nexxtmove platform.
 
+## Features
+
+- ⚡ Charging device & point monitoring
+- 📊 Charges history & consumption
+- 📍 Location sensors
+- 👤 Profile & company info
+
 ---
 
-<!-- [START BADGES] -->
-<!-- Please keep comment here to allow auto update -->
-
-[![maintainer](https://img.shields.io/badge/maintainer-Geert%20Meersman-green?style=for-the-badge&logo=github)](https://github.com/geertmeersman)
-[![buyme_coffee](https://img.shields.io/badge/Buy%20me%20an%20Omer-donate-yellow?style=for-the-badge&logo=buymeacoffee)](https://www.buymeacoffee.com/geertmeersman)
-[![discord](https://img.shields.io/discord/1094331679327408320?style=for-the-badge&logo=discord)](https://discord.gg/PTpExQJsWA)
+[![Maintainer](https://img.shields.io/badge/maintainer-Geert%20Meersman-green?style=for-the-badge&logo=github)](https://github.com/geertmeersman)
+[![Buy me an Omer](https://img.shields.io/badge/Buy%20me%20an%20Omer-donate-yellow?style=for-the-badge&logo=buymeacoffee)](https://www.buymeacoffee.com/geertmeersman)
+[![Discord](https://img.shields.io/discord/1094331679327408320?style=for-the-badge&logo=discord)](https://discord.gg/PTpExQJsWA)
 
 [![MIT License](https://img.shields.io/github/license/geertmeersman/nexxtmove?style=flat-square)](https://github.com/geertmeersman/nexxtmove/blob/master/LICENSE)
-[![ha_marketplace](https://img.shields.io/badge/HA-Marketplace-41BDF5.svg?style=flat-square)](https://www.home-assistant.io/integrations/marketplace/)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=flat-square)](https://github.com/hacs/integration)
 
-[![Open your Home Assistant instance and open the repository inside the Home Assistant Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg?style=flat-square)](https://my.home-assistant.io/redirect/hacs_repository/?owner=geertmeersman&repository=nexxtmove&category=integration)
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg?style=flat-square)](https://my.home-assistant.io/redirect/hacs_repository/?owner=geertmeersman&repository=nexxtmove&category=integration)
 
-[![GitHub issues](https://img.shields.io/github/issues/geertmeersman/nexxtmove)](https://github.com/geertmeersman/nexxtmove/issues)
-[![Average time to resolve an issue](http://isitmaintained.com/badge/resolution/geertmeersman/nexxtmove.svg)](http://isitmaintained.com/project/geertmeersman/nexxtmove)
-[![Percentage of issues still open](http://isitmaintained.com/badge/open/geertmeersman/nexxtmove.svg)](http://isitmaintained.com/project/geertmeersman/nexxtmove)
+[![GitHub Issues](https://img.shields.io/github/issues/geertmeersman/nexxtmove)](https://github.com/geertmeersman/nexxtmove/issues)
+[![Resolve Time](http://isitmaintained.com/badge/resolution/geertmeersman/nexxtmove.svg)](http://isitmaintained.com/project/geertmeersman/nexxtmove)
+[![Open Issues](http://isitmaintained.com/badge/open/geertmeersman/nexxtmove.svg)](http://isitmaintained.com/project/geertmeersman/nexxtmove)
 [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg)](https://github.com/geertmeersman/nexxtmove/pulls)
 
-[![Hacs and Hassfest validation](https://github.com/geertmeersman/nexxtmove/actions/workflows/validate.yml/badge.svg)](https://github.com/geertmeersman/nexxtmove/actions/workflows/validate.yml)
+[![Validation Status](https://github.com/geertmeersman/nexxtmove/actions/workflows/validate.yml/badge.svg)](https://github.com/geertmeersman/nexxtmove/actions/workflows/validate.yml)
 [![Python](https://img.shields.io/badge/Python-FFD43B?logo=python)](https://github.com/geertmeersman/nexxtmove/search?l=python)
-
-[![manifest version](https://img.shields.io/github/manifest-json/v/geertmeersman/nexxtmove/master?filename=custom_components%2Fnexxtmove%2Fmanifest.json)](https://github.com/geertmeersman/nexxtmove)
-[![github release](https://img.shields.io/github/v/release/geertmeersman/nexxtmove?logo=github)](https://github.com/geertmeersman/nexxtmove/releases)
-[![github release date](https://img.shields.io/github/release-date/geertmeersman/nexxtmove)](https://github.com/geertmeersman/nexxtmove/releases)
+[![Latest Release](https://img.shields.io/github/v/release/geertmeersman/nexxtmove?logo=github)](https://github.com/geertmeersman/nexxtmove/releases)
 [![Downloads (latest release)](https://img.shields.io/github/downloads/geertmeersman/nexxtmove/latest/total)](https://github.com/geertmeersman/nexxtmove/releases/latest)
-[![github last-commit](https://img.shields.io/github/last-commit/geertmeersman/nexxtmove)](https://github.com/geertmeersman/nexxtmove/commits)
-[![github contributors](https://img.shields.io/github/contributors/geertmeersman/nexxtmove)](https://github.com/geertmeersman/nexxtmove/graphs/contributors)
-[![github commit activity](https://img.shields.io/github/commit-activity/y/geertmeersman/nexxtmove?logo=github)](https://github.com/geertmeersman/nexxtmove/commits/main)
+[![Last Commit](https://img.shields.io/github/last-commit/geertmeersman/nexxtmove)](https://github.com/geertmeersman/nexxtmove/commits)
 
-<!-- [END BADGES] -->
+---
 
-## Features
+## Table of contents
+
+- [Nexxtmove for Home Assistant](#nexxtmove-for-home-assistant)
+  - [Features](#features)
+  - [Table of contents](#table-of-contents)
+  - [Sensors](#sensors)
+  - [Installation](#installation)
+    - [Using the Home Assistant Marketplace (recommended)](#using-the-home-assistant-marketplace-recommended)
+    - [Manual](#manual)
+  - [Lovelace card](#lovelace-card)
+  - [Contributions](#contributions)
+  - [Troubleshooting](#troubleshooting)
+  - [Code origin](#code-origin)
+  - [License](#license)
+
+## Sensors
 
 | Platform | Entities |
 | --- | --- |
 | `sensor` | Profile, company, charging devices, charging points, charges history, consumption, locations |
 | `switch` | _(reserved for future use)_ |
 
-### Bundled Lovelace card
-
-The integration ships a built-in Lovelace card that is automatically registered as a resource. No manual installation needed.
-
-![Nexxtmove Device Card](https://raw.githubusercontent.com/geertmeersman/nexxtmove/main/images/screenshots/nexxtmove-device-card.png)
-
-```yaml
-type: custom:nexxtmove-device-card
-device_id: <your_device_id>
-```
-
-- → Full entity reference: [docs/entities.md](docs/entities.md)
-- → Lovelace examples: [docs/lovelace.md](docs/lovelace.md)
-- → Troubleshooting: [docs/troubleshooting.md](docs/troubleshooting.md)
-- → Screenshots: [docs/screenshots.md](docs/screenshots.md)
+→ Full entity reference: [docs/entities.md](docs/entities.md)
 
 ## Installation
 
@@ -74,35 +74,55 @@ device_id: <your_device_id>
 
 1. Simply search for `Nexxtmove` in the Home Assistant Marketplace and install it easily.
 2. Restart Home Assistant
-3. Add the 'Nexxtmove' integration via HA Settings > 'Devices and Services' > 'Integrations'
-4. Provide your Nexxtmove username and password
+3. Go to **Settings > Devices & Services > Integrations** and add `Nexxtmove`.
+4. Enter your Nexxtmove username and password.
 
-### Manual
+### Manual Installation
 
-1. Copy the `custom_components/nexxtmove` directory of this repository as `config/custom_components/nexxtmove` in your Home Assistant installation.
-2. Restart Home Assistant
-3. Add the 'Nexxtmove' integration via HA Settings > 'Devices and Services' > 'Integrations'
-4. Provide your Nexxtmove username and password
+1. Copy the `custom_components/nexxtmove` directory to `config/custom_components/nexxtmove` in your Home Assistant setup.
+2. Restart Home Assistant.
+3. Follow steps 3 and 4 from the Marketplace installation.
 
-## Contributions are welcome!
+---
 
-If you want to contribute to this please read the [Contribution guidelines](CONTRIBUTING.md)
+## Lovelace card
 
-## Troubleshooting
+The integration ships a built-in Lovelace card that is automatically registered as a resource. No manual installation needed.
 
-[![discord](https://img.shields.io/discord/1094331679327408320?style=for-the-badge&logo=discord)](https://discord.gg/PTpExQJsWA)
+![Nexxtmove Device Card](https://raw.githubusercontent.com/geertmeersman/nexxtmove/main/images/screenshots/nexxtmove-device-card.png)
 
-→ Full troubleshooting guide: [docs/troubleshooting.md](docs/troubleshooting.md)
+```yaml
+type: custom:nexxtmove-device-card
+device_id: <your_device_id>
+```
 
-## Screenshots
+→ Lovelace examples: [docs/lovelace.md](docs/lovelace.md)
 
 → Screenshots: [docs/screenshots.md](docs/screenshots.md)
 
+---
+
+## Contributions
+
+Contributions are welcome! Please read the [Contribution Guidelines](CONTRIBUTING.md) before submitting a PR.
+
+---
+
+## Troubleshooting
+
+[![Discord](https://img.shields.io/discord/1094331679327408320?style=for-the-badge&logo=discord)](https://discord.gg/PTpExQJsWA)
+
+→ Full troubleshooting guide: [docs/troubleshooting.md](docs/troubleshooting.md)
+
+---
+
 ## Code origin
 
-The code of this Home Assistant integration has been written by analysing the calls made by the Nexxtmove mobile application to the Nexxtmove.me platform. Goal is to automate as much as possible and to monitor usage.
+The code of this integration has been written by analysing the calls made by the Nexxtmove mobile application to the Nexxtmove.me platform.
 
-I have no link with Nexxtmove/Powerdale
+🚨 **Disclaimer:** This project is not affiliated with Nexxtmove/Powerdale.
+
+---
 
 ## License
 
