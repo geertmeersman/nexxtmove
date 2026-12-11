@@ -1,4 +1,4 @@
-<img src="https://github.com/geertmeersman/nexxtmove/raw/main/images/brand/logo.png"
+<img src="https://github.com/geertmeersman/nexxtmove/raw/main/custom_components/nexxtmove/brand/logo.png"
      alt="Nexxtmove"
      align="right"
      style="width: 200px;margin-right: 10px;" />
