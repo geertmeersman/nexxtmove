@@ -361,8 +361,8 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
 
             if stale_items := current_items - fetched_items:
                 for device_key in stale_items:
-                    if device := self._device_registry.async_get_device_by_identifier(
-                        (DOMAIN, device_key)
+                    if device := self._device_registry.async_get_device(
+                        identifiers={(DOMAIN, device_key)}
                     ):
                         self._device_registry.async_remove_device(device.id)
 
