@@ -570,6 +570,33 @@ class NexxtmoveClient:
                 ]
                 device_years[year].append(record)
 
+            # Strip leading years and months with no data
+            first_data_year = None
+            for year in sorted(device_years.keys()):
+                has_data = any((r.get("energyWh") or 0) > 0 for r in device_years[year])
+                if has_data:
+                    first_data_year = year
+                    break
+            if first_data_year:
+                for year in list(device_years.keys()):
+                    if year < first_data_year:
+                        del device_years[year]
+                # Strip leading empty months within the first data year
+                if first_data_year in device_years:
+                    records = sorted(
+                        device_years[first_data_year], key=lambda r: r.get("date", "")
+                    )
+                    first_data_idx = next(
+                        (
+                            i
+                            for i, r in enumerate(records)
+                            if (r.get("energyWh") or 0) > 0
+                        ),
+                        None,
+                    )
+                    if first_data_idx is not None:
+                        device_years[first_data_year] = records[first_data_idx:]
+
     def _build_year_cost_sensors(
         self, year_graph_history: dict, data: dict, device_list: dict | bool
     ) -> None:
