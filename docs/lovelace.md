@@ -144,6 +144,39 @@ card:
 
 </details>
 
+## Monthly cost table
+
+<details><summary>Show markdown code</summary>
+
+**Replace `<username>` by your Nexxtmove username and `<deviceid>` by your Nexxtmove charging device id**
+
+Requires the [flex-table-card](https://github.com/custom-cards/flex-table-card) custom card.
+
+```yaml
+type: custom:flex-table-card
+title: Monthly charging costs
+entities:
+  include: sensor.nexxtmove_<username>_charging_device_<deviceid>_monthly_cost
+columns:
+  - name: Month
+    attr_as_list: monthly
+    modify: x.month
+  - name: Home (€)
+    attr_as_list: monthly
+    modify: parseFloat(x.home).toFixed(2)
+  - name: Work (€)
+    attr_as_list: monthly
+    modify: parseFloat(x.work).toFixed(2)
+  - name: Sessions
+    attr_as_list: monthly
+    modify: x.sessions
+  - name: kWh
+    attr_as_list: monthly
+    modify: parseFloat(x.energy_kwh).toFixed(1)
+```
+
+</details>
+
 ## Latest charges table
 
 ![Latest charges](https://github.com/geertmeersman/nexxtmove/raw/main/images/screenshots/latest_charges.png)
