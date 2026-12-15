@@ -171,6 +171,7 @@ class NexxtmoveClient:
         charges_history: dict | None = None,
         year_graph_history: dict | None = None,
         needs_year_refresh: bool = True,
+        tz_name: str = "Europe/Brussels",
     ) -> dict:
         """Fetch all Nexxtmove data for the account."""
         data: dict = {}
@@ -314,7 +315,9 @@ class NexxtmoveClient:
             self._fetch_charging_device_data(charging_device, data)
 
         # Monthly cost sensors from charges history (always build, even if empty)
-        self._build_monthly_cost_sensors(charges_history or {}, data, device_list)
+        self._build_monthly_cost_sensors(
+            charges_history or {}, data, device_list, tz_name
+        )
 
         # Year cost sensors from graph API
         year_graph_history = year_graph_history or {}
@@ -329,21 +332,25 @@ class NexxtmoveClient:
     # Monthly cost from history
     # ------------------------
     @staticmethod
-    def _charge_month(charge: dict) -> str:
-        """Return YYYY-MM in local time (UTC+1) for a charge."""
-        from datetime import timedelta, timezone
+    def _charge_month(charge: dict, tz_name: str = "Europe/Brussels") -> str:
+        """Return YYYY-MM in local timezone for a charge."""
+        import zoneinfo
 
         ts = charge.get("startTimestamp", "")
         if not ts:
             return ""
         try:
             dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
-            return (dt.astimezone(timezone(timedelta(hours=1)))).strftime("%Y-%m")
-        except (ValueError, TypeError):
+            return dt.astimezone(zoneinfo.ZoneInfo(tz_name)).strftime("%Y-%m")
+        except (ValueError, TypeError, KeyError):
             return ts[:7]
 
     def _build_monthly_cost_sensors(
-        self, charges_history: dict, data: dict, device_list: dict | bool
+        self,
+        charges_history: dict,
+        data: dict,
+        device_list: dict | bool,
+        tz_name: str = "Europe/Brussels",
     ) -> None:
         """Build monthly_cost sensors per charging device from charges history."""
         from collections import defaultdict
@@ -389,7 +396,7 @@ class NexxtmoveClient:
             if cp_id not in point_to_device:
                 continue
             device_key, device_name, device_model = point_to_device[cp_id]
-            month = self._charge_month(charge)
+            month = self._charge_month(charge, tz_name)
             if not month:
                 continue
             account_type = charge.get("accountType", "HOME").lower()
@@ -454,7 +461,7 @@ class NexxtmoveClient:
             tm_charges = [
                 c
                 for c in charges_history.values()
-                if self._charge_month(c) == this_month
+                if self._charge_month(c, tz_name) == this_month
                 and c.get("chargingPointId") in point_to_device
                 and point_to_device[c.get("chargingPointId")][0] == device_key
             ]

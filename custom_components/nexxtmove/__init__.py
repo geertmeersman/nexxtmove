@@ -303,6 +303,7 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
                 self.charges_history,
                 self.year_graph_history,
                 needs_year_refresh,
+                self.hass.config.time_zone,
             )
         except ConnectionError as exception:
             raise UpdateFailed(f"ConnectionError {exception}") from exception
