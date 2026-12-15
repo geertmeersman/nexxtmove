@@ -328,6 +328,20 @@ class NexxtmoveClient:
     # ------------------------
     # Monthly cost from history
     # ------------------------
+    @staticmethod
+    def _charge_month(charge: dict) -> str:
+        """Return YYYY-MM in local time (UTC+1) for a charge."""
+        from datetime import timedelta, timezone
+
+        ts = charge.get("startTimestamp", "")
+        if not ts:
+            return ""
+        try:
+            dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+            return (dt.astimezone(timezone(timedelta(hours=1)))).strftime("%Y-%m")
+        except (ValueError, TypeError):
+            return ts[:7]
+
     def _build_monthly_cost_sensors(
         self, charges_history: dict, data: dict, device_list: dict | bool
     ) -> None:
@@ -375,7 +389,7 @@ class NexxtmoveClient:
             if cp_id not in point_to_device:
                 continue
             device_key, device_name, device_model = point_to_device[cp_id]
-            month = charge.get("startTimestamp", "")[:7]
+            month = self._charge_month(charge)
             if not month:
                 continue
             account_type = charge.get("accountType", "HOME").lower()
@@ -440,7 +454,7 @@ class NexxtmoveClient:
             tm_charges = [
                 c
                 for c in charges_history.values()
-                if c.get("startTimestamp", "")[:7] == this_month
+                if self._charge_month(c) == this_month
                 and c.get("chargingPointId") in point_to_device
                 and point_to_device[c.get("chargingPointId")][0] == device_key
             ]
