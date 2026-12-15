@@ -15,9 +15,7 @@ The card supports Dutch, English, German and French.
 
 ---
 
-## Period graphs
-
-![Period Graphs](https://github.com/geertmeersman/nexxtmove/raw/main/images/screenshots/period_graphs.png)
+## This month graphs
 
 <details><summary>Show markdown code</summary>
 
@@ -27,9 +25,9 @@ The card supports Dutch, English, German and French.
 type: custom:config-template-card
 variables:
   sensor:
-    cost: sensor.nexxtmove_<username>_charging_device_<deviceid>_period_cost
-    energy: sensor.nexxtmove_<username>_charging_device_<deviceid>_period_energy
-    charges: sensor.nexxtmove_<username>_charging_device_<deviceid>_period_charges
+    cost: sensor.nexxtmove_<username>_charging_device_<deviceid>_this_month_cost
+    energy: sensor.nexxtmove_<username>_charging_device_<deviceid>_this_month_energy
+    charges: sensor.nexxtmove_<username>_charging_device_<deviceid>_this_month_charges
 entities:
   - ${sensor.cost}
   - ${sensor.energy}
@@ -44,15 +42,15 @@ card:
           followCursor: true
           x:
             show: false
-            format: MMMM yyyy
+            format: dd MMM
           'y':
             show: true
-      graph_span: 1year
+      graph_span: 1month
       header:
         standard_format: false
         show: true
         show_states: false
-        title: ${'Nexxtmove costs for the past year €'}
+        title: ${'Nexxtmove costs this month €'}
       now:
         show: true
       series:
@@ -104,42 +102,35 @@ card:
 
 </details>
 
-## Last month period graphs
-
-![Last Month Period Graphs](https://github.com/geertmeersman/nexxtmove/raw/main/images/screenshots/lovelace_past_month_consumption.png)
+## Monthly cost table
 
 <details><summary>Show markdown code</summary>
 
 **Replace `<username>` by your Nexxtmove username and `<deviceid>` by your Nexxtmove charging device id**
 
+Requires the [flex-table-card](https://github.com/custom-cards/flex-table-card) custom card.
+
 ```yaml
-type: custom:config-template-card
-variables:
-  sensor:
-    cost: sensor.nexxtmove_<username>_charging_device_<deviceid>_month_cost
-    energy: sensor.nexxtmove_<username>_charging_device_<deviceid>_month_energy
-    charges: sensor.nexxtmove_<username>_charging_device_<deviceid>_month_charges
+type: custom:flex-table-card
+title: Monthly charging costs
 entities:
-  - ${sensor.cost}
-  - ${sensor.energy}
-  - ${sensor.charges}
-card:
-  type: vertical-stack
-  cards:
-    - type: custom:apexcharts-card
-      graph_span: 1month
-      header:
-        show: true
-        title: ${'Nexxtmove costs for the past month €'}
-      series:
-        - entity: ${sensor.cost}
-          name: Home
-          type: column
-          color: 73C56C
-          data_generator: |
-            return entity.attributes.dates.map((day, index) => {
-              return [new Date(day), entity.attributes.values[index].home];
-            });
+  include: sensor.nexxtmove_<username>_charging_device_<deviceid>_monthly_cost
+columns:
+  - name: Month
+    attr_as_list: monthly
+    modify: x.month
+  - name: Home (€)
+    attr_as_list: monthly
+    modify: parseFloat(x.home).toFixed(2)
+  - name: Work (€)
+    attr_as_list: monthly
+    modify: parseFloat(x.work).toFixed(2)
+  - name: Sessions
+    attr_as_list: monthly
+    modify: x.sessions
+  - name: kWh
+    attr_as_list: monthly
+    modify: parseFloat(x.energy_kwh).toFixed(1)
 ```
 
 </details>
