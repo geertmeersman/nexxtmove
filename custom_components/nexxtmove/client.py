@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import copy
-from datetime import datetime, timedelta
+from datetime import datetime
 import logging
 
-from dateutil.relativedelta import relativedelta
 from requests import Session
 
 from .const import (
@@ -371,6 +370,8 @@ class NexxtmoveClient:
             monthly[device_key][month]["energy_kwh"] += energy
             monthly[device_key][month]["sessions"] += 1
 
+        this_month = datetime.now().strftime("%Y-%m")
+
         for device_key, months in monthly.items():
             device_name, device_model = device_meta.get(device_key, (device_key, ""))
             sorted_months = sorted(months.keys(), reverse=True)
@@ -406,6 +407,87 @@ class NexxtmoveClient:
                 extra_attributes={"monthly": monthly_rows},
             )
 
+            # this_month sensors from store
+            tm = months.get(this_month, {})
+            tm_cost = round(
+                tm.get("home", 0)
+                + tm.get("work", 0)
+                + tm.get("payment", 0)
+                + tm.get("guest", 0),
+                2,
+            )
+            tm_energy = round(tm.get("energy_kwh", 0), 3)
+            tm_sessions = tm.get("sessions", 0)
+            tm_dates = [
+                charge.get("startTimestamp", "")[:10]
+                for charge in charges_history.values()
+                if charge.get("startTimestamp", "")[:7] == this_month
+                and charge.get("chargingPointId") in point_to_device
+                and point_to_device[charge.get("chargingPointId")][0] == device_key
+            ]
+            tm_values = [
+                {
+                    "home": round(
+                        (
+                            charge.get("costVat", 0)
+                            if charge.get("accountType", "").lower() == "home"
+                            else 0
+                        ),
+                        2,
+                    ),
+                    "work": round(
+                        (
+                            charge.get("costVat", 0)
+                            if charge.get("accountType", "").lower() == "work"
+                            else 0
+                        ),
+                        2,
+                    ),
+                    "payment": round(
+                        (
+                            charge.get("costVat", 0)
+                            if charge.get("accountType", "").lower() == "payment"
+                            else 0
+                        ),
+                        2,
+                    ),
+                    "guest": round(
+                        (
+                            charge.get("costVat", 0)
+                            if charge.get("accountType", "").lower() == "guest"
+                            else 0
+                        ),
+                        2,
+                    ),
+                    "energy_kwh": round(charge.get("energyConsumedKWh", 0) or 0, 3),
+                }
+                for charge in charges_history.values()
+                if charge.get("startTimestamp", "")[:7] == this_month
+                and charge.get("chargingPointId") in point_to_device
+                and point_to_device[charge.get("chargingPointId")][0] == device_key
+            ]
+            for suffix, state_val, extra in [
+                ("cost", tm_cost, {"dates": tm_dates, "values": tm_values}),
+                ("energy", tm_energy, {"dates": tm_dates, "values": tm_values}),
+                ("charges", tm_sessions, {}),
+            ]:
+                key = format_entity_name(f"{device_key} this month {suffix}")
+                data[key] = NexxtmoveItem(
+                    name=f"{device_name} this month {suffix}",
+                    key=key,
+                    type=(
+                        "counter"
+                        if suffix == "charges"
+                        else "consumption" if suffix == "energy" else "euro"
+                    ),
+                    sensor_type="sensor",
+                    device_key=device_key,
+                    device_name=device_name,
+                    device_model=device_model,
+                    state=state_val,
+                    extra_attributes=extra,
+                )
+
     # ------------------------
     # Charging device helpers
     # ------------------------
@@ -428,9 +510,6 @@ class NexxtmoveClient:
             state=charging_device.get("buildingName"),
             extra_attributes=charging_device,
         )
-
-        # Period & monthly graphs
-        self._fetch_charging_graphs(charging_device, data, device_key)
 
         """
         # Device PIN removed since only applicable for Nexxtender
@@ -471,108 +550,6 @@ class NexxtmoveClient:
         # Charging points
         for charging_point_info in charging_device.get("chargingPoints", []):
             self._fetch_charging_point_data(charging_point_info, device_key, data)
-
-    def _fetch_charging_graphs(
-        self, charging_device: dict, data: dict, device_key: str
-    ) -> None:
-        """Fetch period and monthly graph data for a charging device."""
-        device_id = charging_device.get("id")
-        end_date = datetime.now().strftime("%Y%m%d")
-        start_date_period = (
-            (datetime.now().replace(day=1) - timedelta(days=datetime.now().day))
-            .replace(day=1)
-            .strftime("%Y%m%d")
-        )
-        start_date_month = (
-            datetime.now() - relativedelta(months=1) + relativedelta(days=1)
-        ).strftime("%Y%m%d")
-
-        for period_name, start_date in [
-            ("period", start_date_period),
-            ("month", start_date_month),
-        ]:
-            extra_attributes = {"start_date": start_date, "end_date": end_date}
-            graph_data = self.charging_device_graph(device_id, start_date, end_date)
-            if not graph_data:
-                continue
-
-            totals = graph_data.get("totals", {})
-            records = graph_data.get("records", [])
-
-            # Totals
-            for suffix, key_value in [
-                ("reimbursed", totals.get("totalReimbursed", 0)),
-                ("cost", totals.get("totalCost", 0)),
-                ("energy", totals.get("totalEnergyWh", 0)),
-            ]:
-                key = format_entity_name(
-                    f"{self.username} charging device {device_id} {period_name} {suffix}"
-                )
-                value = key_value
-                if suffix == "energy":
-                    value = value / 1000  # Wh → kWh
-                data[key] = NexxtmoveItem(
-                    name=f"{charging_device.get('name')} {period_name} {suffix}",
-                    key=key,
-                    type="euro" if suffix != "energy" else "consumption",
-                    sensor_type="sensor",
-                    device_key=device_key,
-                    device_name=charging_device.get("name"),
-                    device_model=charging_device.get("type"),
-                    state=value,
-                    extra_attributes=extra_attributes,
-                )
-
-            # Detailed per-category
-            monthly_date, monthly_cost, monthly_energy, monthly_charges = [], [], [], []
-            period_charges = 0
-            for record in records:
-                monthly_date.append(record.get("date"))
-                cost, energy, charges = {}, {}, {}
-                for category in ["home", "payment", "guest", "work"]:
-                    details = record.get("detailsPerAccount", {}).get(
-                        category.upper(), {}
-                    )
-                    cost[category] = details.get("cost")
-                    energy[category] = details.get("energyWh")
-                    charges[category] = details.get("charges")
-                    period_charges += details.get("charges", 0)
-                monthly_cost.append(cost)
-                monthly_energy.append(energy)
-                monthly_charges.append(charges)
-
-            # Store per-category counters
-            for suffix, values in [
-                ("cost", monthly_cost),
-                ("energy", monthly_energy),
-                ("charges", monthly_charges),
-            ]:
-                key = format_entity_name(
-                    f"{self.username} charging device {device_id} {period_name} {suffix}"
-                )
-                state_value = period_charges if suffix == "charges" else None
-                if suffix == "energy":
-                    state_value = (
-                        sum([sum(e.values()) for e in monthly_energy]) / 1000
-                    )  # Wh → kWh
-                elif suffix == "cost":
-                    state_value = sum([sum(c.values()) for c in monthly_cost])
-                data[key] = NexxtmoveItem(
-                    name=f"{charging_device.get('name')} {period_name} {suffix}",
-                    key=key,
-                    type=(
-                        "counter"
-                        if suffix == "charges"
-                        else "consumption" if suffix == "energy" else "euro"
-                    ),
-                    sensor_type="sensor",
-                    device_key=device_key,
-                    device_name=charging_device.get("name"),
-                    device_model=charging_device.get("type"),
-                    state=state_value,
-                    extra_attributes=extra_attributes
-                    | {"dates": monthly_date, "values": values},
-                )
 
     def _fetch_charging_point_data(
         self, charging_point_info: dict, device_key: str, data: dict
