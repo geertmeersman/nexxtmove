@@ -228,6 +228,7 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
         self.last_success_time = None
         self.year_graph_history: dict = {}
         self.last_year_refresh: str | None = None
+        self.force_refresh: bool = False
         _LOGGER.debug("Init")
 
     async def async_config_entry_first_refresh(self) -> None:
@@ -284,13 +285,14 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
         """Update data."""
         now = datetime.now(timezone.utc)
 
-        if self.last_success_time and self.data:
+        if self.last_success_time and self.data and not self.force_refresh:
             last = self.last_success_time
             if last.tzinfo is None:
                 last = last.replace(tzinfo=timezone.utc)
             if now - last < API_RATE_LIMIT:
                 _LOGGER.debug("Skipping update: within rate limit window")
                 return self.data
+        self.force_refresh = False
         _LOGGER.debug("Updating")
 
         try:

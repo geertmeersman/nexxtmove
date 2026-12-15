@@ -454,7 +454,7 @@ class NexxtmoveDeviceCardEditor extends HTMLElement {
     for (const entity of Object.values(this._hass.entities)) {
       if (entity.platform === 'nexxtmove' && entity.device_id) {
         const eid = Object.keys(this._hass.entities).find(k => this._hass.entities[k] === entity);
-        if (eid?.includes('_charging_device_') && !eid.includes('_period_') && !eid.includes('_month_') && !eid.endsWith('_monthly_cost') && !eid.endsWith('_events'))
+        if (eid?.includes('_charging_device_') && !eid.includes('_period_') && !eid.includes('_month_') && !eid.endsWith('_monthly_cost') && !eid.endsWith('_year_cost') && !eid.endsWith('_events'))
           deviceIds.add(entity.device_id);
       }
     }

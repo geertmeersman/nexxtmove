@@ -334,8 +334,11 @@ class NexxtmoveClient:
         """Build monthly_cost sensors per charging device from charges history."""
         from collections import defaultdict
 
+        COST_CATEGORIES = {"home", "work", "payment", "guest", "mur"}
+
         # Map chargingPointId -> (device_key, device_name, device_model)
         point_to_device: dict[int, tuple] = {}
+        all_devices: list[tuple] = []
         for charging_device in (
             device_list.get("chargingDevices", []) if device_list else []
         ):
@@ -343,12 +346,14 @@ class NexxtmoveClient:
             device_key = format_entity_name(
                 f"{self.username} charging device {device_id}"
             )
+            device_meta_entry = (
+                device_key,
+                charging_device.get("name"),
+                charging_device.get("type"),
+            )
+            all_devices.append(device_meta_entry)
             for cp in charging_device.get("chargingPoints", []):
-                point_to_device[cp.get("id")] = (
-                    device_key,
-                    charging_device.get("name"),
-                    charging_device.get("type"),
-                )
+                point_to_device[cp.get("id")] = device_meta_entry
 
         # Aggregate per device per month
         monthly: dict[str, dict[str, dict[str, float]]] = defaultdict(
@@ -358,34 +363,34 @@ class NexxtmoveClient:
                     "work": 0.0,
                     "payment": 0.0,
                     "guest": 0.0,
+                    "mur": 0.0,
                     "energy_kwh": 0.0,
                     "sessions": 0,
                 }
             )
         )
-        device_meta: dict[str, tuple] = {}
 
         for charge in charges_history.values():
             cp_id = charge.get("chargingPointId")
             if cp_id not in point_to_device:
                 continue
             device_key, device_name, device_model = point_to_device[cp_id]
-            device_meta[device_key] = (device_name, device_model)
             month = charge.get("startTimestamp", "")[:7]
             if not month:
                 continue
             account_type = charge.get("accountType", "HOME").lower()
             cost = charge.get("costVat", 0) or 0
             energy = charge.get("energyConsumedKWh", 0) or 0
-            if account_type in monthly[device_key][month]:
+            if account_type in COST_CATEGORIES:
                 monthly[device_key][month][account_type] += cost
             monthly[device_key][month]["energy_kwh"] += energy
             monthly[device_key][month]["sessions"] += 1
 
         this_month = datetime.now().strftime("%Y-%m")
 
-        for device_key, months in monthly.items():
-            device_name, device_model = device_meta.get(device_key, (device_key, ""))
+        # Iterate over all devices, not just those with charges
+        for device_key, device_name, device_model in all_devices:
+            months = monthly.get(device_key, {})
             sorted_months = sorted(months.keys(), reverse=True)
             monthly_rows = [
                 {
@@ -394,6 +399,7 @@ class NexxtmoveClient:
                     "work": round(months[m]["work"], 2),
                     "payment": round(months[m]["payment"], 2),
                     "guest": round(months[m]["guest"], 2),
+                    "mur": round(months[m].get("mur", 0.0), 2),
                     "energy_kwh": round(months[m]["energy_kwh"], 3),
                     "sessions": months[m]["sessions"],
                 }
@@ -401,7 +407,7 @@ class NexxtmoveClient:
             ]
             total = round(
                 sum(
-                    r["home"] + r["work"] + r["payment"] + r["guest"]
+                    r["home"] + r["work"] + r["payment"] + r["guest"] + r["mur"]
                     for r in monthly_rows
                 ),
                 2,
@@ -425,58 +431,34 @@ class NexxtmoveClient:
                 tm.get("home", 0)
                 + tm.get("work", 0)
                 + tm.get("payment", 0)
-                + tm.get("guest", 0),
+                + tm.get("guest", 0)
+                + tm.get("mur", 0),
                 2,
             )
             tm_energy = round(tm.get("energy_kwh", 0), 3)
             tm_sessions = tm.get("sessions", 0)
-            tm_dates = [
-                charge.get("startTimestamp", "")[:10]
-                for charge in charges_history.values()
-                if charge.get("startTimestamp", "")[:7] == this_month
-                and charge.get("chargingPointId") in point_to_device
-                and point_to_device[charge.get("chargingPointId")][0] == device_key
+            tm_charges = [
+                c
+                for c in charges_history.values()
+                if c.get("startTimestamp", "")[:7] == this_month
+                and c.get("chargingPointId") in point_to_device
+                and point_to_device[c.get("chargingPointId")][0] == device_key
             ]
+            tm_dates = [c.get("startTimestamp", "")[:10] for c in tm_charges]
             tm_values = [
                 {
-                    "home": round(
+                    cat: round(
                         (
-                            charge.get("costVat", 0)
-                            if charge.get("accountType", "").lower() == "home"
+                            c.get("costVat", 0)
+                            if c.get("accountType", "HOME").lower() == cat
                             else 0
                         ),
                         2,
-                    ),
-                    "work": round(
-                        (
-                            charge.get("costVat", 0)
-                            if charge.get("accountType", "").lower() == "work"
-                            else 0
-                        ),
-                        2,
-                    ),
-                    "payment": round(
-                        (
-                            charge.get("costVat", 0)
-                            if charge.get("accountType", "").lower() == "payment"
-                            else 0
-                        ),
-                        2,
-                    ),
-                    "guest": round(
-                        (
-                            charge.get("costVat", 0)
-                            if charge.get("accountType", "").lower() == "guest"
-                            else 0
-                        ),
-                        2,
-                    ),
-                    "energy_kwh": round(charge.get("energyConsumedKWh", 0) or 0, 3),
+                    )
+                    for cat in ("home", "work", "payment", "guest", "mur")
                 }
-                for charge in charges_history.values()
-                if charge.get("startTimestamp", "")[:7] == this_month
-                and charge.get("chargingPointId") in point_to_device
-                and point_to_device[charge.get("chargingPointId")][0] == device_key
+                | {"energy_kwh": round(c.get("energyConsumedKWh", 0) or 0, 3)}
+                for c in tm_charges
             ]
             for suffix, state_val, extra in [
                 ("cost", tm_cost, {"dates": tm_dates, "values": tm_values}),

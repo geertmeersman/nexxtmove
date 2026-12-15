@@ -63,5 +63,6 @@ class NexxtmoveRefreshButton(NexxtmoveEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         """Trigger a data refresh."""
+        self.coordinator.force_refresh = True
         self.coordinator.last_success_time = None
         await self.coordinator.async_request_refresh()
