@@ -166,7 +166,12 @@ class NexxtmoveClient:
 
         return self.profile
 
-    def fetch_data(self, charges_history: dict | None = None) -> dict:
+    def fetch_data(
+        self,
+        charges_history: dict | None = None,
+        year_graph_history: dict | None = None,
+        needs_year_refresh: bool = True,
+    ) -> dict:
         """Fetch all Nexxtmove data for the account."""
         data: dict = {}
         self.login()
@@ -310,6 +315,13 @@ class NexxtmoveClient:
 
         # Monthly cost sensors from charges history (always build, even if empty)
         self._build_monthly_cost_sensors(charges_history or {}, data, device_list)
+
+        # Year cost sensors from graph API
+        year_graph_history = year_graph_history or {}
+        if needs_year_refresh:
+            self._refresh_year_graph_history(year_graph_history, device_list)
+        self._build_year_cost_sensors(year_graph_history, data, device_list)
+        self.year_graph_history = year_graph_history
 
         return data
 
@@ -487,6 +499,152 @@ class NexxtmoveClient:
                     state=state_val,
                     extra_attributes=extra,
                 )
+
+    # ------------------------
+    # Year cost from graph API
+    # ------------------------
+    def _refresh_year_graph_history(
+        self, year_graph_history: dict, device_list: dict | bool
+    ) -> None:
+        """Fetch graph data for all years, refresh only current year."""
+        current_year = datetime.now().year
+        for charging_device in (
+            device_list.get("chargingDevices", []) if device_list else []
+        ):
+            device_id = str(charging_device.get("id"))
+            if device_id not in year_graph_history:
+                year_graph_history[device_id] = {}
+
+            device_years = year_graph_history[device_id]
+
+            # Determine start: if no history yet, go back to 2020
+            if not device_years:
+                start_date = "20200101"
+            else:
+                # Only refresh current year, past years are immutable
+                start_date = f"{current_year}0101"
+
+            end_date = datetime.now().strftime("%Y%m%d")
+            graph_data = self.charging_device_graph(device_id, start_date, end_date)
+            if not graph_data:
+                continue
+
+            for record in graph_data.get("records", []):
+                date = record.get("date", "")
+                year = date[:4]
+                if not year:
+                    continue
+                if year not in device_years:
+                    device_years[year] = []
+                # Replace or append record for this month
+                month = date[:7]
+                device_years[year] = [
+                    r for r in device_years[year] if r.get("date", "")[:7] != month
+                ]
+                device_years[year].append(record)
+
+    def _build_year_cost_sensors(
+        self, year_graph_history: dict, data: dict, device_list: dict | bool
+    ) -> None:
+        """Build year_cost sensors per charging device from graph history."""
+        for charging_device in (
+            device_list.get("chargingDevices", []) if device_list else []
+        ):
+            device_id = str(charging_device.get("id"))
+            device_key = format_entity_name(
+                f"{self.username} charging device {device_id}"
+            )
+            device_name = charging_device.get("name", "")
+            device_model = charging_device.get("type", "")
+
+            device_years = year_graph_history.get(device_id, {})
+            if not device_years:
+                continue
+
+            yearly_rows = []
+            for year in sorted(device_years.keys(), reverse=True):
+                records = device_years[year]
+                home = sum(
+                    r.get("detailsPerAccount", {}).get("HOME", {}).get("cost", 0) or 0
+                    for r in records
+                )
+                work = sum(
+                    r.get("detailsPerAccount", {}).get("WORK", {}).get("cost", 0) or 0
+                    for r in records
+                )
+                payment = sum(
+                    r.get("detailsPerAccount", {}).get("PAYMENT", {}).get("cost", 0)
+                    or 0
+                    for r in records
+                )
+                guest = sum(
+                    r.get("detailsPerAccount", {}).get("GUEST", {}).get("cost", 0) or 0
+                    for r in records
+                )
+                mur = sum(
+                    r.get("detailsPerAccount", {}).get("MUR", {}).get("cost", 0) or 0
+                    for r in records
+                )
+                energy_kwh = sum((r.get("energyWh") or 0) for r in records) / 1000
+                sessions = sum(
+                    r.get("detailsPerAccount", {}).get("HOME", {}).get("charges", 0)
+                    or 0
+                    for r in records
+                )
+                sessions += sum(
+                    r.get("detailsPerAccount", {}).get("WORK", {}).get("charges", 0)
+                    or 0
+                    for r in records
+                )
+                sessions += sum(
+                    r.get("detailsPerAccount", {}).get("PAYMENT", {}).get("charges", 0)
+                    or 0
+                    for r in records
+                )
+                sessions += sum(
+                    r.get("detailsPerAccount", {}).get("GUEST", {}).get("charges", 0)
+                    or 0
+                    for r in records
+                )
+                sessions += sum(
+                    r.get("detailsPerAccount", {}).get("MUR", {}).get("charges", 0) or 0
+                    for r in records
+                )
+                yearly_rows.append(
+                    {
+                        "year": year,
+                        "home": round(home, 2),
+                        "work": round(work, 2),
+                        "payment": round(payment, 2),
+                        "guest": round(guest, 2),
+                        "mur": round(mur, 2),
+                        "energy_kwh": round(energy_kwh, 3),
+                        "sessions": sessions,
+                    }
+                )
+
+            if not yearly_rows:
+                continue
+
+            total = round(
+                sum(
+                    r["home"] + r["work"] + r["payment"] + r["guest"] + r["mur"]
+                    for r in yearly_rows
+                ),
+                2,
+            )
+            key = format_entity_name(f"{device_key} year cost")
+            data[key] = NexxtmoveItem(
+                name=f"{device_name} year cost",
+                key=key,
+                type="euro",
+                sensor_type="sensor",
+                device_key=device_key,
+                device_name=device_name,
+                device_model=device_model,
+                state=total,
+                extra_attributes={"yearly": yearly_rows},
+            )
 
     # ------------------------
     # Charging device helpers

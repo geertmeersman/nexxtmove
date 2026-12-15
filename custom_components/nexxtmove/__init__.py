@@ -124,6 +124,23 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
         hass.config_entries.async_update_entry(config_entry, version=2)
         _LOGGER.debug("Migration to version 2 complete")
 
+    if config_entry.version == 2:
+        entity_reg = er.async_get(hass)
+        entries = er.async_entries_for_config_entry(entity_reg, config_entry.entry_id)
+        for entity in entries:
+            if entity.unique_id and (
+                "_period_" in entity.unique_id
+                or "_month_" in entity.unique_id
+                or entity.unique_id.endswith("_pin")
+            ):
+                entity_reg.async_remove(entity.entity_id)
+                _LOGGER.debug(
+                    f"Migrated entity {entity.entity_id}: removed old period/month/pin sensor"
+                )
+
+        hass.config_entries.async_update_entry(config_entry, version=3)
+        _LOGGER.debug("Migration to version 3 complete")
+
     return True
 
 
@@ -209,6 +226,8 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
         self.store = store
         self.charges_history: dict = {}
         self.last_success_time = None
+        self.year_graph_history: dict = {}
+        self.last_year_refresh: str | None = None
         _LOGGER.debug("Init")
 
     async def async_config_entry_first_refresh(self) -> None:
@@ -219,6 +238,8 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
             last_success = stored.get("last_success_time")
             if last_success:
                 self.last_success_time = datetime.fromisoformat(last_success)
+            self.year_graph_history = stored.get("year_graph_history", {})
+            self.last_year_refresh = stored.get("last_year_refresh")
             stored_data = stored.get("data", {})
             if stored_data:
                 self.data = {
@@ -240,6 +261,8 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
                     if self.last_success_time
                     else None
                 ),
+                "year_graph_history": self.year_graph_history,
+                "last_year_refresh": self.last_year_refresh,
                 "data": {
                     key: item.to_dict() for key, item in (self.data or {}).items()
                 },
@@ -271,8 +294,13 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
         _LOGGER.debug("Updating")
 
         try:
+            today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            needs_year_refresh = self.last_year_refresh != today
             items = await self.hass.async_add_executor_job(
-                self.client.fetch_data, self.charges_history
+                self.client.fetch_data,
+                self.charges_history,
+                self.year_graph_history,
+                needs_year_refresh,
             )
         except ConnectionError as exception:
             raise UpdateFailed(f"ConnectionError {exception}") from exception
@@ -290,6 +318,11 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
         else:
             self.update_interval = COORDINATOR_UPDATE_INTERVAL
             self.last_success_time = datetime.now(timezone.utc)
+            if needs_year_refresh:
+                self.last_year_refresh = today
+                self.year_graph_history = getattr(
+                    self.client, "year_graph_history", self.year_graph_history
+                )
 
         items: list[NexxtmoveItem] = items
 

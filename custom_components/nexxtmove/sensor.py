@@ -97,6 +97,13 @@ SENSOR_DESCRIPTIONS: list[NexxtmoveSensorDescription] = [
         device_class=SensorDeviceClass.MONETARY,
         native_unit_of_measurement=CURRENCY_EURO,
     ),
+    NexxtmoveSensorDescription(
+        key="year_cost",
+        icon="mdi:calendar-multiselect",
+        suggested_display_precision=2,
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement=CURRENCY_EURO,
+    ),
 ]
 
 SUPPORTED_KEYS = {desc.key: desc for desc in SENSOR_DESCRIPTIONS}

@@ -105,13 +105,13 @@ class NexxtmoveDeviceCard extends HTMLElement {
       if (entity.device_id === deviceId) {
         if (entityId.includes('_charging_device_') && entityId.endsWith('_events'))
           result.events_sensor = entityId;
-        else if (entityId.endsWith('_month_energy'))
+        else if (entityId.endsWith('_this_month_energy'))
           result.month_energy_sensor = entityId;
-        else if (entityId.endsWith('_month_cost'))
+        else if (entityId.endsWith('_this_month_cost'))
           result.month_cost_sensor = entityId;
-        else if (entityId.endsWith('_month_charges'))
+        else if (entityId.endsWith('_this_month_charges'))
           result.month_charges_sensor = entityId;
-        else if (entityId.includes('_charging_device_') && !entityId.includes('_period_') && !entityId.includes('_month_') && !entityId.endsWith('_monthly_cost') && !entityId.endsWith('_events') && !entityId.endsWith('_pin'))
+        else if (entityId.includes('_charging_device_') && !entityId.includes('_period_') && !entityId.includes('_month_') && !entityId.endsWith('_monthly_cost') && !entityId.endsWith('_year_cost') && !entityId.endsWith('_events'))
           result.charging_device_sensor = entityId;
         else if (entityId.includes('_charging_point_') && !entityId.endsWith('_price') && !entityId.endsWith('_events'))
           result.charging_point_sensor = entityId;
@@ -454,7 +454,7 @@ class NexxtmoveDeviceCardEditor extends HTMLElement {
     for (const entity of Object.values(this._hass.entities)) {
       if (entity.platform === 'nexxtmove' && entity.device_id) {
         const eid = Object.keys(this._hass.entities).find(k => this._hass.entities[k] === entity);
-        if (eid?.includes('_charging_device_') && !eid.includes('_period_') && !eid.includes('_month_') && !eid.endsWith('_events') && !eid.endsWith('_pin'))
+        if (eid?.includes('_charging_device_') && !eid.includes('_period_') && !eid.includes('_month_') && !eid.endsWith('_monthly_cost') && !eid.endsWith('_events'))
           deviceIds.add(entity.device_id);
       }
     }
