@@ -316,7 +316,7 @@ class NexxtmoveClient:
 
         # Monthly cost sensors from charges history (always build, even if empty)
         self._build_monthly_cost_sensors(
-            charges_history or {}, data, device_list, tz_name
+            charges_history or {}, data, device_list, tz_name, year_graph_history or {}
         )
 
         # Year cost sensors from graph API
@@ -351,6 +351,7 @@ class NexxtmoveClient:
         data: dict,
         device_list: dict | bool,
         tz_name: str = "Europe/Brussels",
+        year_graph_history: dict | None = None,
     ) -> None:
         """Build monthly_cost sensors per charging device from charges history."""
         from collections import defaultdict
@@ -412,6 +413,29 @@ class NexxtmoveClient:
         # Iterate over all devices, not just those with charges
         for device_key, device_name, device_model in all_devices:
             months = monthly.get(device_key, {})
+
+            # Merge historical months from year_graph_history for months not in charges_history
+            if year_graph_history:
+                device_id = device_key.split("_charging_device_")[-1]
+                for year_records in year_graph_history.get(device_id, {}).values():
+                    for rec in year_records:
+                        m = rec.get("date", "")[:7]
+                        if not m or m in months or m >= this_month:
+                            continue
+                        details = rec.get("detailsPerAccount", {})
+                        months[m] = {
+                            "home": details.get("HOME", {}).get("cost", 0) or 0,
+                            "work": details.get("WORK", {}).get("cost", 0) or 0,
+                            "payment": details.get("PAYMENT", {}).get("cost", 0) or 0,
+                            "guest": details.get("GUEST", {}).get("cost", 0) or 0,
+                            "mur": details.get("MUR", {}).get("cost", 0) or 0,
+                            "energy_kwh": (rec.get("energyWh") or 0) / 1000,
+                            "sessions": sum(
+                                details.get(cat, {}).get("charges", 0) or 0
+                                for cat in ("HOME", "WORK", "PAYMENT", "GUEST", "MUR")
+                            ),
+                        }
+
             sorted_months = sorted(months.keys(), reverse=True)
             monthly_rows = [
                 {
