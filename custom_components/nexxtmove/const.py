@@ -9,7 +9,7 @@ from homeassistant.const import Platform
 
 from .models import NexxtmoveEnvironment
 
-PLATFORMS: Final = [Platform.SENSOR, Platform.SWITCH]
+PLATFORMS: Final = [Platform.SENSOR, Platform.SWITCH, Platform.BUTTON]
 
 ATTRIBUTION: Final = "Data provided by Nexxtmove"
 
@@ -53,7 +53,14 @@ BASE_HEADERS = {
     "User-Agent": f"Home Assistant Integration Nexxtmove {VERSION}",
 }
 
-UNRECORDED_ATTRIBUTES = {"charges", "events", "dates", "values", "locations"}
+UNRECORDED_ATTRIBUTES = {
+    "charges",
+    "events",
+    "dates",
+    "values",
+    "locations",
+    "monthly_cost",
+}
 
 COORDINATOR_UPDATE_INTERVAL = timedelta(minutes=120)
 COORDINATOR_RATE_LIMITED_UPDATE_INTERVAL = timedelta(minutes=20)
