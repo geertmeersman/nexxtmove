@@ -124,21 +124,6 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
         hass.config_entries.async_update_entry(config_entry, version=2)
         _LOGGER.debug("Migration to version 2 complete")
 
-    if config_entry.version == 2:
-        entity_reg = er.async_get(hass)
-        entries = er.async_entries_for_config_entry(entity_reg, config_entry.entry_id)
-        for entity in entries:
-            if entity.unique_id and (
-                "_period_" in entity.unique_id or "_month_" in entity.unique_id
-            ):
-                entity_reg.async_remove(entity.entity_id)
-                _LOGGER.debug(
-                    f"Migrated entity {entity.entity_id}: removed old period/month sensor"
-                )
-
-        hass.config_entries.async_update_entry(config_entry, version=3)
-        _LOGGER.debug("Migration to version 3 complete")
-
     return True
 
 
