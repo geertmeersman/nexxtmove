@@ -309,9 +309,8 @@ class NexxtmoveClient:
         ):
             self._fetch_charging_device_data(charging_device, data)
 
-        # Monthly cost sensors from charges history
-        if charges_history:
-            self._build_monthly_cost_sensors(charges_history, data, device_list)
+        # Monthly cost sensors from charges history (always build, even if empty)
+        self._build_monthly_cost_sensors(charges_history or {}, data, device_list)
 
         return data
 

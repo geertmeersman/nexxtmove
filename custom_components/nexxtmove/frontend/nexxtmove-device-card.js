@@ -111,7 +111,7 @@ class NexxtmoveDeviceCard extends HTMLElement {
           result.month_cost_sensor = entityId;
         else if (entityId.endsWith('_month_charges'))
           result.month_charges_sensor = entityId;
-        else if (entityId.includes('_charging_device_') && !entityId.includes('_period_') && !entityId.includes('_month_') && !entityId.endsWith('_events') && !entityId.endsWith('_pin'))
+        else if (entityId.includes('_charging_device_') && !entityId.includes('_period_') && !entityId.includes('_month_') && !entityId.endsWith('_monthly_cost') && !entityId.endsWith('_events') && !entityId.endsWith('_pin'))
           result.charging_device_sensor = entityId;
         else if (entityId.includes('_charging_point_') && !entityId.endsWith('_price') && !entityId.endsWith('_events'))
           result.charging_point_sensor = entityId;

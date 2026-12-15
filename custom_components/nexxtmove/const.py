@@ -59,7 +59,7 @@ UNRECORDED_ATTRIBUTES = {
     "dates",
     "values",
     "locations",
-    "monthly_cost",
+    "monthly",
 }
 
 COORDINATOR_UPDATE_INTERVAL = timedelta(minutes=120)
