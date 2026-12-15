@@ -15,6 +15,9 @@ const NEXXTMOVE_I18N = {
     show_charges: 'Recente laadsessies (sectie)',
     show_events: 'Recente events',
     charging_device: 'Charging device',
+    show_year_chart: 'Jaaroverzicht grafiek',
+    year_chart_cost: 'Kost (€)',
+    year_chart_energy: 'Energie (kWh)',
   },
   en: {
     choose_device: 'Choose a device in the editor.',
@@ -32,6 +35,9 @@ const NEXXTMOVE_I18N = {
     show_charges: 'Recent charging sessions (section)',
     show_events: 'Recent events',
     charging_device: 'Charging device',
+    show_year_chart: 'Year overview chart',
+    year_chart_cost: 'Cost (€)',
+    year_chart_energy: 'Energy (kWh)',
   },
   de: {
     choose_device: 'Gerät im Editor auswählen.',
@@ -49,6 +55,9 @@ const NEXXTMOVE_I18N = {
     show_charges: 'Letzte Ladesitzungen (Abschnitt)',
     show_events: 'Letzte Ereignisse',
     charging_device: 'Ladegerät',
+    show_year_chart: 'Jahresübersicht',
+    year_chart_cost: 'Kosten (€)',
+    year_chart_energy: 'Energie (kWh)',
   },
   fr: {
     choose_device: 'Choisissez un appareil dans l\'éditeur.',
@@ -66,6 +75,9 @@ const NEXXTMOVE_I18N = {
     show_charges: 'Sessions de charge récentes (section)',
     show_events: 'Événements récents',
     charging_device: 'Appareil de charge',
+    show_year_chart: 'Aperçu annuel',
+    year_chart_cost: 'Coût (€)',
+    year_chart_energy: 'Énergie (kWh)',
   },
 };
 
@@ -82,6 +94,8 @@ class NexxtmoveDeviceCard extends HTMLElement {
   constructor() {
     super();
     this._expanded = {};
+    this._yearChartMode = 'cost'; // 'cost' or 'energy'
+    this._yearChartIndex = 0;    // 0 = most recent year
   }
 
   set hass(hass) {
@@ -113,6 +127,8 @@ class NexxtmoveDeviceCard extends HTMLElement {
           result.month_charges_sensor = entityId;
         else if (entityId.includes('_charging_device_') && !entityId.includes('_period_') && !entityId.includes('_month_') && !entityId.endsWith('_monthly_cost') && !entityId.endsWith('_year_cost') && !entityId.endsWith('_events'))
           result.charging_device_sensor = entityId;
+        else if (entityId.endsWith('_year_cost'))
+          result.year_cost_sensor = entityId;
         else if (entityId.includes('_charging_point_') && !entityId.endsWith('_price') && !entityId.endsWith('_events'))
           result.charging_point_sensor = entityId;
       }
@@ -129,7 +145,7 @@ class NexxtmoveDeviceCard extends HTMLElement {
     const r = this._entitiesForDevice(this._config.device_id);
     return [r.charging_device_sensor, r.charging_point_sensor, r.events_sensor,
             r.month_energy_sensor, r.month_cost_sensor, r.month_charges_sensor,
-            r.recent_charges_sensor, r.non_invoiced_sensor]
+            r.recent_charges_sensor, r.non_invoiced_sensor, r.year_cost_sensor]
       .some(e => e && oldHass.states[e] !== newHass.states[e]);
   }
 
@@ -215,6 +231,7 @@ class NexxtmoveDeviceCard extends HTMLElement {
       max_power:    this._config.show_max_power    !== false,
       charges:      this._config.show_charges      !== false,
       events:       this._config.show_events       !== false,
+      year_chart:   this._config.show_year_chart   !== false,
     };
 
     const r = this._entitiesForDevice(this._config.device_id);
@@ -407,6 +424,64 @@ class NexxtmoveDeviceCard extends HTMLElement {
           ${chargesRowsHtml}
         </div>` : ''}
 
+        ${(() => {
+          if (!show.year_chart) return '';
+          const yearAttrs = r.year_cost_sensor ? (this._hass.states[r.year_cost_sensor]?.attributes?.yearly || []) : [];
+          if (!yearAttrs.length) return '';
+          const years = yearAttrs.map(y => y.year);
+          const idx = Math.min(this._yearChartIndex, years.length - 1);
+          const yearData = yearAttrs[idx];
+          const year = yearData.year;
+          const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+          // Get monthly breakdown from year_graph_history via yearly attribute
+          // yearData has totals per year, we need monthly from year_cost sensor
+          // Use monthly_cost sensor for current year monthly breakdown
+          const monthlySensor = r.year_cost_sensor?.replace('_year_cost', '_monthly_cost');
+          const monthlyRows = monthlySensor ? (this._hass.states[monthlySensor]?.attributes?.monthly || []) : [];
+          const yearMonthly = monthlyRows.filter(m => m.month?.startsWith(year));
+          const mode = this._yearChartMode;
+          const values = months.map((_, i) => {
+            const m = `${year}-${String(i+1).padStart(2,'0')}`;
+            const row = yearMonthly.find(r => r.month === m);
+            if (!row) return 0;
+            return mode === 'cost'
+              ? (row.home||0) + (row.work||0) + (row.payment||0) + (row.guest||0) + (row.mur||0)
+              : (row.energy_kwh||0);
+          });
+          const max = Math.max(...values, 0.01);
+          const unit = mode === 'cost' ? '€' : 'kWh';
+          const total = mode === 'cost'
+            ? ((yearData.home||0)+(yearData.work||0)+(yearData.payment||0)+(yearData.guest||0)+(yearData.mur||0)).toFixed(2)
+            : (yearData.energy_kwh||0).toFixed(1);
+          const bars = values.map((v, i) => {
+            const h = Math.round((v / max) * 60);
+            const isCurrentMonth = year === new Date().getFullYear().toString() && i === new Date().getMonth();
+            return `<div style="display:flex;flex-direction:column;align-items:center;flex:1;gap:2px;">
+              <div style="font-size:0.6em;color:var(--secondary-text-color);">${v > 0 ? (mode==='cost' ? v.toFixed(0) : v.toFixed(0)) : ''}</div>
+              <div style="width:100%;height:60px;display:flex;align-items:flex-end;">
+                <div style="width:100%;height:${h}px;background:${isCurrentMonth ? 'var(--primary-color)' : 'var(--primary-color-light, rgba(3,169,244,0.4))'};border-radius:3px 3px 0 0;"></div>
+              </div>
+              <div style="font-size:0.6em;color:var(--secondary-text-color);">${months[i]}</div>
+            </div>`;
+          }).join('');
+          return `
+          <div class="section" id="year-chart-section">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                ${years.length > 1 ? `<button id="year-prev" style="background:none;border:none;cursor:pointer;padding:2px;color:var(--primary-text-color);" ${idx >= years.length-1 ? 'disabled' : ''}><ha-icon icon="mdi:chevron-left" style="--mdc-icon-size:18px;"></ha-icon></button>` : ''}
+                <span style="font-size:0.85em;font-weight:700;">${year}</span>
+                ${years.length > 1 ? `<button id="year-next" style="background:none;border:none;cursor:pointer;padding:2px;color:var(--primary-text-color);" ${idx <= 0 ? 'disabled' : ''}><ha-icon icon="mdi:chevron-right" style="--mdc-icon-size:18px;"></ha-icon></button>` : ''}
+              </div>
+              <div style="display:flex;gap:4px;">
+                <button id="year-mode-cost" style="font-size:0.7em;padding:2px 6px;border-radius:4px;border:1px solid var(--divider-color);cursor:pointer;background:${mode==='cost' ? 'var(--primary-color)' : 'var(--card-background-color)'};color:${mode==='cost' ? '#fff' : 'var(--primary-text-color)'};">€</button>
+                <button id="year-mode-energy" style="font-size:0.7em;padding:2px 6px;border-radius:4px;border:1px solid var(--divider-color);cursor:pointer;background:${mode==='energy' ? 'var(--primary-color)' : 'var(--card-background-color)'};color:${mode==='energy' ? '#fff' : 'var(--primary-text-color)'};">kWh</button>
+                <span style="font-size:0.75em;font-weight:700;margin-left:6px;align-self:center;">${total} ${unit}</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:2px;align-items:flex-end;padding:0 2px;">${bars}</div>
+          </div>`;
+        })()}
+
         ${show.events && recentEvents.length > 0 ? `
         <div class="section">
           <div class="section-title">${t('recent_events')}</div>
@@ -425,6 +500,10 @@ class NexxtmoveDeviceCard extends HTMLElement {
     this.querySelector('#chip-cost')?.addEventListener('click', e => { e.stopPropagation(); this._moreInfo(r.month_cost_sensor); });
     this.querySelector('#chip-non-invoiced')?.addEventListener('click', e => { e.stopPropagation(); this._moreInfo(r.non_invoiced_sensor); });
     this.querySelector('#chip-charges')?.addEventListener('click', e => { e.stopPropagation(); this._toggleExpand('charges'); });
+    this.querySelector('#year-prev')?.addEventListener('click', e => { e.stopPropagation(); this._yearChartIndex = Math.min(this._yearChartIndex + 1, 20); this._render(); });
+    this.querySelector('#year-next')?.addEventListener('click', e => { e.stopPropagation(); this._yearChartIndex = Math.max(this._yearChartIndex - 1, 0); this._render(); });
+    this.querySelector('#year-mode-cost')?.addEventListener('click', e => { e.stopPropagation(); this._yearChartMode = 'cost'; this._render(); });
+    this.querySelector('#year-mode-energy')?.addEventListener('click', e => { e.stopPropagation(); this._yearChartMode = 'energy'; this._render(); });
   }
 
   getCardSize() { return 5; }
@@ -487,6 +566,7 @@ class NexxtmoveDeviceCardEditor extends HTMLElement {
       { key: 'show_max_power',    label: t('show_max_power') },
       { key: 'show_charges',      label: t('show_charges') },
       { key: 'show_events',       label: t('show_events') },
+      { key: 'show_year_chart',   label: t('show_year_chart') },
     ];
 
     this.shadowRoot.innerHTML = `
