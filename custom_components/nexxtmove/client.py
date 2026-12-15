@@ -345,6 +345,19 @@ class NexxtmoveClient:
         except (ValueError, TypeError, KeyError):
             return ts[:7]
 
+    @staticmethod
+    def _graph_month(date_str: str, tz_name: str = "Europe/Brussels") -> str:
+        """Return YYYY-MM in local timezone for a graph API date (end-of-month UTC)."""
+        import zoneinfo
+
+        if not date_str:
+            return ""
+        try:
+            dt = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
+            return dt.astimezone(zoneinfo.ZoneInfo(tz_name)).strftime("%Y-%m")
+        except (ValueError, TypeError):
+            return date_str[:7]
+
     def _build_monthly_cost_sensors(
         self,
         charges_history: dict,
@@ -419,7 +432,7 @@ class NexxtmoveClient:
                 device_id = device_key.split("_charging_device_")[-1]
                 for year_records in year_graph_history.get(device_id, {}).values():
                     for rec in year_records:
-                        m = rec.get("date", "")[:7]
+                        m = self._graph_month(rec.get("date", ""), tz_name)
                         if not m or m in months or m >= this_month:
                             continue
                         details = rec.get("detailsPerAccount", {})
@@ -558,15 +571,18 @@ class NexxtmoveClient:
 
             for record in graph_data.get("records", []):
                 date = record.get("date", "")
-                year = date[:4]
+                local_month = self._graph_month(date)
+                year = local_month[:4]
                 if not year:
                     continue
                 if year not in device_years:
                     device_years[year] = []
                 # Replace or append record for this month
-                month = date[:7]
+                month = self._graph_month(date)
                 device_years[year] = [
-                    r for r in device_years[year] if r.get("date", "")[:7] != month
+                    r
+                    for r in device_years[year]
+                    if self._graph_month(r.get("date", "")) != month
                 ]
                 device_years[year].append(record)
 
@@ -664,7 +680,7 @@ class NexxtmoveClient:
                 # Monthly breakdown per year
                 monthly_by_year[year] = [
                     {
-                        "month": r.get("date", "")[:7],
+                        "month": self._graph_month(r.get("date", "")),
                         "home": round(
                             r.get("detailsPerAccount", {})
                             .get("HOME", {})
