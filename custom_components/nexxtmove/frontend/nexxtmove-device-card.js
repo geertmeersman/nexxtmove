@@ -436,9 +436,16 @@ class NexxtmoveDeviceCard extends HTMLElement {
           // Get monthly breakdown from year_graph_history via yearly attribute
           // yearData has totals per year, we need monthly from year_cost sensor
           // Use monthly_cost sensor for current year monthly breakdown
-          const monthlySensor = r.year_cost_sensor?.replace('_year_cost', '_monthly_cost');
-          const monthlyRows = monthlySensor ? (this._hass.states[monthlySensor]?.attributes?.monthly || []) : [];
-          const yearMonthly = monthlyRows.filter(m => m.month?.startsWith(year));
+          const monthlyByYear = r.year_cost_sensor ? (this._hass.states[r.year_cost_sensor]?.attributes?.monthly_by_year || {}) : {};
+          const yearMonthly = (monthlyByYear[year] || []).filter(m => m.month?.startsWith(year));
+          // For current year: inject this_month data if not already present
+          const currentYear = new Date().getFullYear().toString();
+          const currentMonth = `${currentYear}-${String(new Date().getMonth()+1).padStart(2,'0')}`;
+          if (year === currentYear && !yearMonthly.find(m => m.month === currentMonth)) {
+            const tmCost = r.month_cost_sensor ? parseFloat(this._s(r.month_cost_sensor)) : 0;
+            const tmEnergy = r.month_energy_sensor ? parseFloat(this._s(r.month_energy_sensor)) : 0;
+            yearMonthly.push({ month: currentMonth, home: tmCost, work: 0, payment: 0, guest: 0, mur: 0, energy_kwh: tmEnergy });
+          }
           const mode = this._yearChartMode;
           const values = months.map((_, i) => {
             const m = `${year}-${String(i+1).padStart(2,'0')}`;
@@ -451,8 +458,8 @@ class NexxtmoveDeviceCard extends HTMLElement {
           const max = Math.max(...values, 0.01);
           const unit = mode === 'cost' ? '€' : 'kWh';
           const total = mode === 'cost'
-            ? ((yearData.home||0)+(yearData.work||0)+(yearData.payment||0)+(yearData.guest||0)+(yearData.mur||0)).toFixed(2)
-            : (yearData.energy_kwh||0).toFixed(1);
+            ? yearMonthly.reduce((s, m) => s + (m.home||0) + (m.work||0) + (m.payment||0) + (m.guest||0) + (m.mur||0), 0).toFixed(2)
+            : yearMonthly.reduce((s, m) => s + (m.energy_kwh||0), 0).toFixed(1);
           const bars = values.map((v, i) => {
             const h = Math.round((v / max) * 60);
             const isCurrentMonth = year === new Date().getFullYear().toString() && i === new Date().getMonth();

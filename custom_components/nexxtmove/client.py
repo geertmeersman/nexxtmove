@@ -544,6 +544,7 @@ class NexxtmoveClient:
                 continue
 
             yearly_rows = []
+            monthly_by_year = {}
             for year in sorted(device_years.keys(), reverse=True):
                 records = device_years[year]
                 home = sum(
@@ -569,28 +570,12 @@ class NexxtmoveClient:
                 )
                 energy_kwh = sum((r.get("energyWh") or 0) for r in records) / 1000
                 sessions = sum(
-                    r.get("detailsPerAccount", {}).get("HOME", {}).get("charges", 0)
-                    or 0
-                    for r in records
-                )
-                sessions += sum(
-                    r.get("detailsPerAccount", {}).get("WORK", {}).get("charges", 0)
-                    or 0
-                    for r in records
-                )
-                sessions += sum(
-                    r.get("detailsPerAccount", {}).get("PAYMENT", {}).get("charges", 0)
-                    or 0
-                    for r in records
-                )
-                sessions += sum(
-                    r.get("detailsPerAccount", {}).get("GUEST", {}).get("charges", 0)
-                    or 0
-                    for r in records
-                )
-                sessions += sum(
-                    r.get("detailsPerAccount", {}).get("MUR", {}).get("charges", 0) or 0
-                    for r in records
+                    sum(
+                        r.get("detailsPerAccount", {}).get(cat, {}).get("charges", 0)
+                        or 0
+                        for r in records
+                    )
+                    for cat in ("HOME", "WORK", "PAYMENT", "GUEST", "MUR")
                 )
                 yearly_rows.append(
                     {
@@ -604,6 +589,55 @@ class NexxtmoveClient:
                         "sessions": sessions,
                     }
                 )
+                # Monthly breakdown per year
+                monthly_by_year[year] = [
+                    {
+                        "month": r.get("date", "")[:7],
+                        "home": round(
+                            r.get("detailsPerAccount", {})
+                            .get("HOME", {})
+                            .get("cost", 0)
+                            or 0,
+                            2,
+                        ),
+                        "work": round(
+                            r.get("detailsPerAccount", {})
+                            .get("WORK", {})
+                            .get("cost", 0)
+                            or 0,
+                            2,
+                        ),
+                        "payment": round(
+                            r.get("detailsPerAccount", {})
+                            .get("PAYMENT", {})
+                            .get("cost", 0)
+                            or 0,
+                            2,
+                        ),
+                        "guest": round(
+                            r.get("detailsPerAccount", {})
+                            .get("GUEST", {})
+                            .get("cost", 0)
+                            or 0,
+                            2,
+                        ),
+                        "mur": round(
+                            r.get("detailsPerAccount", {}).get("MUR", {}).get("cost", 0)
+                            or 0,
+                            2,
+                        ),
+                        "energy_kwh": round((r.get("energyWh") or 0) / 1000, 3),
+                        "sessions": sum(
+                            r.get("detailsPerAccount", {})
+                            .get(cat, {})
+                            .get("charges", 0)
+                            or 0
+                            for cat in ("HOME", "WORK", "PAYMENT", "GUEST", "MUR")
+                        ),
+                    }
+                    for r in sorted(records, key=lambda x: x.get("date", ""))
+                    if r.get("date")
+                ]
 
             if not yearly_rows:
                 continue
@@ -625,7 +659,10 @@ class NexxtmoveClient:
                 device_name=device_name,
                 device_model=device_model,
                 state=total,
-                extra_attributes={"yearly": yearly_rows},
+                extra_attributes={
+                    "yearly": yearly_rows,
+                    "monthly_by_year": monthly_by_year,
+                },
             )
 
     # ------------------------
