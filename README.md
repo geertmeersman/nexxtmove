@@ -120,7 +120,7 @@ Contributions are welcome! Please read the [Contribution Guidelines](CONTRIBUTIN
 
 The code of this integration has been written by analysing the calls made by the Nexxtmove mobile application to the Nexxtmove.me platform.
 
-🚨 **Disclaimer:** This project is not affiliated with Nexxtmove/Powerdale.
+🚨 **Disclaimer:** This project is not affiliated with Nexxtmove.
 
 ---
 
