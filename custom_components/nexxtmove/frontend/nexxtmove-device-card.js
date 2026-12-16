@@ -507,8 +507,8 @@ class NexxtmoveDeviceCard extends HTMLElement {
     this.querySelector('#chip-cost')?.addEventListener('click', e => { e.stopPropagation(); this._moreInfo(r.month_cost_sensor); });
     this.querySelector('#chip-non-invoiced')?.addEventListener('click', e => { e.stopPropagation(); this._moreInfo(r.non_invoiced_sensor); });
     this.querySelector('#chip-charges')?.addEventListener('click', e => { e.stopPropagation(); this._toggleExpand('charges'); });
-    this.querySelector('#year-prev')?.addEventListener('click', e => { e.stopPropagation(); const years = Object.keys(this._hass?.states[this.config?.year_cost_sensor || '']?.attributes?.monthly_by_year || {}).sort().reverse(); this._yearChartIndex = Math.min(Math.min(this._yearChartIndex, years.length - 1) + 1, years.length - 1); this._render(); });
-    this.querySelector('#year-next')?.addEventListener('click', e => { e.stopPropagation(); const years = Object.keys(this._hass?.states[this.config?.year_cost_sensor || '']?.attributes?.monthly_by_year || {}).sort().reverse(); this._yearChartIndex = Math.max(Math.min(this._yearChartIndex, years.length - 1) - 1, 0); this._render(); });
+    this.querySelector('#year-prev')?.addEventListener('click', e => { e.stopPropagation(); const yearAttrs = r.year_cost_sensor ? (this._hass.states[r.year_cost_sensor]?.attributes?.yearly || []) : []; const maxIdx = Math.max(yearAttrs.length - 1, 0); this._yearChartIndex = Math.min(Math.min(this._yearChartIndex, maxIdx) + 1, maxIdx); this._render(); });
+    this.querySelector('#year-next')?.addEventListener('click', e => { e.stopPropagation(); const yearAttrs = r.year_cost_sensor ? (this._hass.states[r.year_cost_sensor]?.attributes?.yearly || []) : []; const maxIdx = Math.max(yearAttrs.length - 1, 0); this._yearChartIndex = Math.max(Math.min(this._yearChartIndex, maxIdx) - 1, 0); this._render(); });
     this.querySelector('#year-mode-cost')?.addEventListener('click', e => { e.stopPropagation(); this._yearChartMode = 'cost'; this._render(); });
     this.querySelector('#year-mode-energy')?.addEventListener('click', e => { e.stopPropagation(); this._yearChartMode = 'energy'; this._render(); });
   }
