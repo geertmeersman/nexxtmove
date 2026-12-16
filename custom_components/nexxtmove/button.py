@@ -31,7 +31,11 @@ async def async_setup_entry(
         nonlocal added
         if added or not coordinator.data:
             return
-        item = next(iter(coordinator.data.values()))
+        # Find the profile/account item to attach button to account device
+        item = next(
+            (i for i in coordinator.data.values() if i.type == "profile"),
+            next(iter(coordinator.data.values())),
+        )
         async_add_entities([NexxtmoveRefreshButton(coordinator, item)])
         added = True
 
