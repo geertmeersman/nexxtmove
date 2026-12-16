@@ -10,9 +10,11 @@ A Home Assistant integration to monitor your EV charging and manage your chargin
 ## Features
 
 - ⚡ Charging device & point monitoring
-- 📊 Charges history & consumption
-- 📍 Location sensors
+- 📊 Monthly & yearly cost/energy history with built-in chart
+- 🔄 Persistent charge session history
+- 📍 Residential & work location sensors
 - 👤 Profile & company info
+- 🃏 Built-in Lovelace card with year chart
 
 ---
 
@@ -57,7 +59,8 @@ A Home Assistant integration to monitor your EV charging and manage your chargin
 
 | Platform | Entities |
 | --- | --- |
-| `sensor` | Profile, company, charging devices, charging points, charges history, consumption, locations |
+| `sensor` | Profile, company, charging devices & points, monthly/yearly cost & energy history, charge session history, locations |
+| `button` | Refresh (triggers immediate data update) |
 | `switch` | _(reserved for future use)_ |
 
 → Full entity reference: [docs/entities.md](docs/entities.md)

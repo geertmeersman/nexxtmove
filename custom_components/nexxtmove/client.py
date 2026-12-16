@@ -475,18 +475,6 @@ class NexxtmoveClient:
             )
             tm_energy = round(tm.get("energy_kwh", 0), 3)
             tm_sessions = tm.get("sessions", 0)
-            key = format_entity_name(f"{device_key} monthly cost")
-            data[key] = NexxtmoveItem(
-                name=f"{device_name} monthly cost",
-                key=key,
-                type="euro",
-                sensor_type="sensor",
-                device_key=device_key,
-                device_name=device_name,
-                device_model=device_model,
-                state=tm_cost,
-                extra_attributes={"monthly": monthly_rows},
-            )
             tm_charges = [
                 c
                 for c in charges_history.values()
@@ -511,7 +499,11 @@ class NexxtmoveClient:
                 for c in tm_charges
             ]
             for suffix, state_val, extra in [
-                ("cost", tm_cost, {"dates": tm_dates, "values": tm_values}),
+                (
+                    "cost",
+                    tm_cost,
+                    {"monthly": monthly_rows, "dates": tm_dates, "values": tm_values},
+                ),
                 ("energy", tm_energy, {"dates": tm_dates, "values": tm_values}),
                 ("charges", tm_sessions, {}),
             ]:

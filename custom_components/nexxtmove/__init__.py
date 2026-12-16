@@ -141,6 +141,19 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
         hass.config_entries.async_update_entry(config_entry, version=3)
         _LOGGER.debug("Migration to version 3 complete")
 
+    if config_entry.version == 3:
+        entity_reg = er.async_get(hass)
+        entries = er.async_entries_for_config_entry(entity_reg, config_entry.entry_id)
+        for entity in entries:
+            if entity.unique_id and entity.unique_id.endswith("_monthly_cost"):
+                entity_reg.async_remove(entity.entity_id)
+                _LOGGER.debug(
+                    f"Migrated entity {entity.entity_id}: removed redundant monthly_cost sensor"
+                )
+
+        hass.config_entries.async_update_entry(config_entry, version=4)
+        _LOGGER.debug("Migration to version 4 complete")
+
     return True
 
 

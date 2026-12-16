@@ -125,7 +125,7 @@ class NexxtmoveDeviceCard extends HTMLElement {
           result.month_cost_sensor = entityId;
         else if (entityId.endsWith('_this_month_charges'))
           result.month_charges_sensor = entityId;
-        else if (entityId.includes('_charging_device_') && !entityId.includes('_period_') && !entityId.includes('_month_') && !entityId.endsWith('_monthly_cost') && !entityId.endsWith('_year_cost') && !entityId.endsWith('_events'))
+        else if (entityId.includes('_charging_device_') && !entityId.includes('_period_') && !entityId.includes('_month_') && !entityId.endsWith('_year_cost') && !entityId.endsWith('_events'))
           result.charging_device_sensor = entityId;
         else if (entityId.endsWith('_year_cost'))
           result.year_cost_sensor = entityId;
@@ -433,9 +433,8 @@ class NexxtmoveDeviceCard extends HTMLElement {
           const yearData = yearAttrs[idx];
           const year = yearData.year;
           const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-          // Get monthly breakdown from year_graph_history via yearly attribute
+          // Get monthly breakdown from this_month_cost sensor
           // yearData has totals per year, we need monthly from year_cost sensor
-          // Use monthly_cost sensor for current year monthly breakdown
           const monthlyByYear = r.year_cost_sensor ? (this._hass.states[r.year_cost_sensor]?.attributes?.monthly_by_year || {}) : {};
           const yearMonthly = (monthlyByYear[year] || []).filter(m => m.month?.startsWith(year));
           // For current year: inject this_month data if not already present
@@ -540,7 +539,7 @@ class NexxtmoveDeviceCardEditor extends HTMLElement {
     for (const entity of Object.values(this._hass.entities)) {
       if (entity.platform === 'nexxtmove' && entity.device_id) {
         const eid = Object.keys(this._hass.entities).find(k => this._hass.entities[k] === entity);
-        if (eid?.includes('_charging_device_') && !eid.includes('_period_') && !eid.includes('_month_') && !eid.endsWith('_monthly_cost') && !eid.endsWith('_year_cost') && !eid.endsWith('_events'))
+        if (eid?.includes('_charging_device_') && !eid.includes('_period_') && !eid.includes('_month_') && !eid.endsWith('_year_cost') && !eid.endsWith('_events'))
           deviceIds.add(entity.device_id);
       }
     }
