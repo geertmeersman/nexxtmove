@@ -170,7 +170,7 @@ class NexxtmoveClient:
         self,
         charges_history: dict | None = None,
         year_graph_history: dict | None = None,
-        needs_year_refresh: bool = True,
+        last_year_refresh: dict | None = None,
         tz_name: str = "Europe/Brussels",
     ) -> dict:
         """Fetch all Nexxtmove data for the account."""
@@ -316,11 +316,11 @@ class NexxtmoveClient:
 
         # Year cost sensors from graph API (must run before monthly construction)
         year_graph_history = year_graph_history or {}
-        self.year_graph_history_complete = True
-        if needs_year_refresh:
-            self.year_graph_history_complete = self._refresh_year_graph_history(
-                year_graph_history, device_list, tz_name
-            )
+        last_year_refresh = last_year_refresh or {}
+        self.year_graph_history_complete = self._refresh_year_graph_history(
+            year_graph_history, device_list, tz_name, last_year_refresh
+        )
+        self.last_year_refresh = last_year_refresh
         self._build_year_cost_sensors(year_graph_history, data, device_list, tz_name)
         self.year_graph_history = year_graph_history
 
@@ -554,16 +554,27 @@ class NexxtmoveClient:
         year_graph_history: dict,
         device_list: dict | bool,
         tz_name: str = "Europe/Brussels",
+        last_year_refresh: dict | None = None,
     ) -> bool:
-        """Fetch graph data for all years, refresh only current year.
+        """Fetch graph data for all devices that haven't been refreshed today.
 
-        Returns True if all devices were fetched successfully, False if any failed.
+        Returns True if all devices are up to date, False if any still pending.
         """
+        if last_year_refresh is None:
+            last_year_refresh = {}
+        today = datetime.now().strftime("%Y-%m-%d")
         current_year = datetime.now().year
+        all_complete = True
         for charging_device in (
             device_list.get("chargingDevices", []) if device_list else []
         ):
             device_id = str(charging_device.get("id"))
+
+            # Skip if already refreshed today
+            if last_year_refresh.get(device_id) == today:
+                continue
+
+            all_complete = False
             if device_id not in year_graph_history:
                 year_graph_history[device_id] = {}
 
@@ -638,7 +649,9 @@ class NexxtmoveClient:
                     )
                     if first_data_idx is not None:
                         device_years[first_data_year] = records[first_data_idx:]
-        return True
+
+            last_year_refresh[device_id] = today
+        return all_complete
 
     def _build_year_cost_sensors(
         self,

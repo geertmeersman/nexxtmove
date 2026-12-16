@@ -29,6 +29,7 @@ from .const import (
     CHART_CARD_URL,
     COORDINATOR_RATE_LIMITED_UPDATE_INTERVAL,
     COORDINATOR_UPDATE_INTERVAL,
+    COORDINATOR_YEAR_PENDING_UPDATE_INTERVAL,
     DOMAIN,
     PLATFORMS,
 )
@@ -264,7 +265,7 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
         self.charges_history: dict = {}
         self.last_success_time = None
         self.year_graph_history: dict = {}
-        self.last_year_refresh: str | None = None
+        self.last_year_refresh: dict = {}
         self.force_refresh: bool = False
         _LOGGER.debug("Init")
 
@@ -277,7 +278,14 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
             if last_success:
                 self.last_success_time = datetime.fromisoformat(last_success)
             self.year_graph_history = stored.get("year_graph_history", {})
-            self.last_year_refresh = stored.get("last_year_refresh")
+            raw_lyr = stored.get("last_year_refresh")
+            # migrate old string format to dict
+            if isinstance(raw_lyr, str):
+                self.last_year_refresh = {}
+            elif isinstance(raw_lyr, dict):
+                self.last_year_refresh = raw_lyr
+            else:
+                self.last_year_refresh = {}
             stored_data = stored.get("data", {})
             if stored_data:
                 self.data = {
@@ -333,13 +341,11 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
         _LOGGER.debug("Updating")
 
         try:
-            today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-            needs_year_refresh = self.last_year_refresh != today
             items = await self.hass.async_add_executor_job(
                 self.client.fetch_data,
                 self.charges_history,
                 self.year_graph_history,
-                needs_year_refresh,
+                self.last_year_refresh,
                 self.hass.config.time_zone,
             )
         except ConnectionError as exception:
@@ -356,17 +362,19 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
             self.client.is_rate_limited = False
             self.update_interval = COORDINATOR_RATE_LIMITED_UPDATE_INTERVAL
         else:
-            self.update_interval = COORDINATOR_UPDATE_INTERVAL
             self.last_success_time = datetime.now(timezone.utc)
-            if needs_year_refresh:
-                new_history = getattr(self.client, "year_graph_history", None)
-                if new_history is not None and getattr(
-                    self.client, "year_graph_history_complete", False
-                ):
-                    self.last_year_refresh = today
-                    self.year_graph_history = new_history
-                elif new_history is not None:
-                    self.year_graph_history = new_history
+            new_history = getattr(self.client, "year_graph_history", None)
+            new_lyr = getattr(self.client, "last_year_refresh", None)
+            if new_history is not None:
+                self.year_graph_history = new_history
+            if new_lyr is not None:
+                self.last_year_refresh = new_lyr
+            year_complete = getattr(self.client, "year_graph_history_complete", False)
+            self.update_interval = (
+                COORDINATOR_UPDATE_INTERVAL
+                if year_complete
+                else COORDINATOR_YEAR_PENDING_UPDATE_INTERVAL
+            )
 
         items: list[NexxtmoveItem] = items
 
