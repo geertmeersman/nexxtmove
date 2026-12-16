@@ -463,26 +463,6 @@ class NexxtmoveClient:
                 }
                 for m in sorted_months
             ]
-            total = round(
-                sum(
-                    r["home"] + r["work"] + r["payment"] + r["guest"] + r["mur"]
-                    for r in monthly_rows
-                ),
-                2,
-            )
-            key = format_entity_name(f"{device_key} monthly cost")
-            data[key] = NexxtmoveItem(
-                name=f"{device_name} monthly cost",
-                key=key,
-                type="euro",
-                sensor_type="sensor",
-                device_key=device_key,
-                device_name=device_name,
-                device_model=device_model,
-                state=total,
-                extra_attributes={"monthly": monthly_rows},
-            )
-
             # this_month sensors from store
             tm = months.get(this_month, {})
             tm_cost = round(
@@ -495,6 +475,18 @@ class NexxtmoveClient:
             )
             tm_energy = round(tm.get("energy_kwh", 0), 3)
             tm_sessions = tm.get("sessions", 0)
+            key = format_entity_name(f"{device_key} monthly cost")
+            data[key] = NexxtmoveItem(
+                name=f"{device_name} monthly cost",
+                key=key,
+                type="euro",
+                sensor_type="sensor",
+                device_key=device_key,
+                device_name=device_name,
+                device_model=device_model,
+                state=tm_cost,
+                extra_attributes={"monthly": monthly_rows},
+            )
             tm_charges = [
                 c
                 for c in charges_history.values()
@@ -740,12 +732,21 @@ class NexxtmoveClient:
             if not yearly_rows:
                 continue
 
-            total = round(
-                sum(
-                    r["home"] + r["work"] + r["payment"] + r["guest"] + r["mur"]
-                    for r in yearly_rows
-                ),
-                2,
+            current_year_str = str(datetime.now().year)
+            current_year_row = next(
+                (r for r in yearly_rows if r["year"] == current_year_str), None
+            )
+            current_year_total = (
+                round(
+                    current_year_row["home"]
+                    + current_year_row["work"]
+                    + current_year_row["payment"]
+                    + current_year_row["guest"]
+                    + current_year_row["mur"],
+                    2,
+                )
+                if current_year_row
+                else 0.0
             )
             key = format_entity_name(f"{device_key} year cost")
             data[key] = NexxtmoveItem(
@@ -756,7 +757,7 @@ class NexxtmoveClient:
                 device_key=device_key,
                 device_name=device_name,
                 device_model=device_model,
-                state=total,
+                state=current_year_total,
                 extra_attributes={
                     "yearly": yearly_rows,
                     "monthly_by_year": monthly_by_year,
