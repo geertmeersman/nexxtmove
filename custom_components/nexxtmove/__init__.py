@@ -25,6 +25,8 @@ from .const import (
     CARD_ICON_URL,
     CARD_REGISTERED,
     CARD_URL,
+    CHART_CARD_FILENAME,
+    CHART_CARD_URL,
     COORDINATOR_RATE_LIMITED_UPDATE_INTERVAL,
     COORDINATOR_UPDATE_INTERVAL,
     DOMAIN,
@@ -43,6 +45,7 @@ async def _async_register_card(hass: HomeAssistant) -> None:
 
     card_path = Path(__file__).parent / "frontend" / CARD_FILENAME
     icon_path = Path(__file__).parent / "frontend" / CARD_ICON_FILENAME
+    chart_card_path = Path(__file__).parent / "frontend" / CHART_CARD_FILENAME
     if not await hass.async_add_executor_job(card_path.is_file):
         _LOGGER.warning(
             "Lovelace card %s not found, it will not be registered", card_path
@@ -52,6 +55,10 @@ async def _async_register_card(hass: HomeAssistant) -> None:
     static_paths = [StaticPathConfig(CARD_URL, str(card_path), False)]
     if await hass.async_add_executor_job(icon_path.is_file):
         static_paths.append(StaticPathConfig(CARD_ICON_URL, str(icon_path), True))
+    if await hass.async_add_executor_job(chart_card_path.is_file):
+        static_paths.append(
+            StaticPathConfig(CHART_CARD_URL, str(chart_card_path), False)
+        )
 
     try:
         await hass.http.async_register_static_paths(static_paths)
@@ -65,6 +72,7 @@ async def _async_register_card(hass: HomeAssistant) -> None:
 
     integration = await async_get_integration(hass, DOMAIN)
     url = f"{CARD_URL}?v={integration.version}"
+    chart_url = f"{CHART_CARD_URL}?v={integration.version}"
 
     data = hass.data.get(LOVELACE_DOMAIN)
     resources = (
@@ -79,9 +87,10 @@ async def _async_register_card(hass: HomeAssistant) -> None:
 
     if resources is None or not hasattr(resources, "async_create_item"):
         _LOGGER.warning(
-            "Could not register the Lovelace card automatically. Add %s as a "
-            "JavaScript module under Settings -> Dashboards -> Resources",
+            "Could not register the Lovelace card automatically. Add %s and %s as "
+            "JavaScript modules under Settings -> Dashboards -> Resources",
             url,
+            chart_url,
         )
         return
 
@@ -98,12 +107,27 @@ async def _async_register_card(hass: HomeAssistant) -> None:
         elif existing[0].get("url") != url:
             await resources.async_update_item(existing[0]["id"], {"url": url})
             _LOGGER.debug("Lovelace card resource updated to %s", url)
+        # Register chart card
+        existing_chart = [
+            item
+            for item in (resources.async_items() or [])
+            if str(item.get("url", "")).split("?", 1)[0] == CHART_CARD_URL
+        ]
+        if not existing_chart:
+            await resources.async_create_item({"res_type": "module", "url": chart_url})
+            _LOGGER.debug("Lovelace chart card registered as a resource: %s", chart_url)
+        elif existing_chart[0].get("url") != chart_url:
+            await resources.async_update_item(
+                existing_chart[0]["id"], {"url": chart_url}
+            )
+            _LOGGER.debug("Lovelace chart card resource updated to %s", chart_url)
     except (HomeAssistantError, KeyError, TypeError, ValueError) as err:
         _LOGGER.warning(
-            "Could not register the Lovelace card automatically (%s). Add %s as "
-            "a JavaScript module under Settings -> Dashboards -> Resources",
+            "Could not register the Lovelace card automatically (%s). Add %s and %s as "
+            "JavaScript modules under Settings -> Dashboards -> Resources",
             err,
             url,
+            chart_url,
         )
 
 
