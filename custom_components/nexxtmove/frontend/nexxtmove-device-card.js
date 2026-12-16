@@ -429,8 +429,9 @@ class NexxtmoveDeviceCard extends HTMLElement {
           const yearAttrs = r.year_cost_sensor ? (this._hass.states[r.year_cost_sensor]?.attributes?.yearly || []) : [];
           if (!yearAttrs.length) return '';
           const years = yearAttrs.map(y => y.year);
-          const idx = Math.min(this._yearChartIndex, years.length - 1);
+          const idx = Math.min(Math.max(this._yearChartIndex, 0), years.length - 1);
           const yearData = yearAttrs[idx];
+          if (!yearData) return '';
           const year = yearData.year;
           const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
           // Get monthly breakdown from this_month_cost sensor
