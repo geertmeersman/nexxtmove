@@ -360,8 +360,12 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
             self.last_success_time = datetime.now(timezone.utc)
             if needs_year_refresh:
                 new_history = getattr(self.client, "year_graph_history", None)
-                if new_history is not None:
+                if new_history is not None and getattr(
+                    self.client, "year_graph_history_complete", False
+                ):
                     self.last_year_refresh = today
+                    self.year_graph_history = new_history
+                elif new_history is not None:
                     self.year_graph_history = new_history
 
         items: list[NexxtmoveItem] = items

@@ -316,8 +316,11 @@ class NexxtmoveClient:
 
         # Year cost sensors from graph API (must run before monthly construction)
         year_graph_history = year_graph_history or {}
+        self.year_graph_history_complete = True
         if needs_year_refresh:
-            self._refresh_year_graph_history(year_graph_history, device_list, tz_name)
+            self.year_graph_history_complete = self._refresh_year_graph_history(
+                year_graph_history, device_list, tz_name
+            )
         self._build_year_cost_sensors(year_graph_history, data, device_list, tz_name)
         self.year_graph_history = year_graph_history
 
@@ -436,12 +439,23 @@ class NexxtmoveClient:
             months = monthly.get(device_key, {})
 
             # Merge historical months from year_graph_history for months not in charges_history
+            # Only skip months that already have graph-authoritative data (not partial session data)
             if year_graph_history:
                 device_id = device_key.split("_charging_device_")[-1]
+                graph_months: set[str] = set()
+                for year_records in year_graph_history.get(device_id, {}).values():
+                    for rec in year_records:
+                        gm = self._graph_month(rec.get("date", ""), tz_name)
+                        if gm:
+                            graph_months.add(gm)
                 for year_records in year_graph_history.get(device_id, {}).values():
                     for rec in year_records:
                         m = self._graph_month(rec.get("date", ""), tz_name)
-                        if not m or m in months or m >= this_month:
+                        if (
+                            not m
+                            or (m in graph_months and m in months)
+                            or m >= this_month
+                        ):
                             continue
                         details = rec.get("detailsPerAccount", {})
                         months[m] = {
@@ -540,8 +554,11 @@ class NexxtmoveClient:
         year_graph_history: dict,
         device_list: dict | bool,
         tz_name: str = "Europe/Brussels",
-    ) -> None:
-        """Fetch graph data for all years, refresh only current year."""
+    ) -> bool:
+        """Fetch graph data for all years, refresh only current year.
+
+        Returns True if all devices were fetched successfully, False if any failed.
+        """
         current_year = datetime.now().year
         for charging_device in (
             device_list.get("chargingDevices", []) if device_list else []
@@ -572,7 +589,11 @@ class NexxtmoveClient:
             end_date = datetime.now().strftime("%Y%m%d")
             graph_data = self.charging_device_graph(device_id, start_date, end_date)
             if not graph_data:
-                continue
+                _LOGGER.debug(
+                    "[_refresh_year_graph_history] Failed to fetch graph for device %s",
+                    device_id,
+                )
+                return False
 
             for record in graph_data.get("records", []):
                 date = record.get("date", "")
@@ -617,6 +638,7 @@ class NexxtmoveClient:
                     )
                     if first_data_idx is not None:
                         device_years[first_data_year] = records[first_data_idx:]
+        return True
 
     def _build_year_cost_sensors(
         self,
