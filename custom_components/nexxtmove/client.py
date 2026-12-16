@@ -667,7 +667,6 @@ class NexxtmoveClient:
         import zoneinfo
 
         tz = zoneinfo.ZoneInfo(tz_name)
-        this_month = datetime.now(tz).strftime("%Y-%m")
         current_year_str = str(datetime.now(tz).year)
 
         # Build point_to_device map for charges_history lookup
@@ -679,17 +678,20 @@ class NexxtmoveClient:
             for cp in charging_device.get("chargingPoints", []):
                 point_to_device[cp.get("id")] = dev_id
 
-        # Aggregate this_month from charges_history per device
-        this_month_by_device: dict[str, dict] = {}
+        # Aggregate all months from charges_history per device (authoritative for recent months)
+        charges_by_device_month: dict[str, dict[str, dict]] = {}
         for charge in (charges_history or {}).values():
             cp_id = charge.get("chargingPointId")
             dev_id = point_to_device.get(cp_id)
             if not dev_id:
                 continue
-            if self._charge_month(charge, tz_name) != this_month:
+            m = self._charge_month(charge, tz_name)
+            if not m:
                 continue
-            if dev_id not in this_month_by_device:
-                this_month_by_device[dev_id] = {
+            if dev_id not in charges_by_device_month:
+                charges_by_device_month[dev_id] = {}
+            if m not in charges_by_device_month[dev_id]:
+                charges_by_device_month[dev_id][m] = {
                     "home": 0.0,
                     "work": 0.0,
                     "payment": 0.0,
@@ -701,10 +703,10 @@ class NexxtmoveClient:
             acc = charge.get("accountType", "HOME").lower()
             cost = charge.get("costVat", 0) or 0
             energy = charge.get("energyConsumedKWh", 0) or 0
-            if acc in this_month_by_device[dev_id]:
-                this_month_by_device[dev_id][acc] += cost
-            this_month_by_device[dev_id]["energy_kwh"] += energy
-            this_month_by_device[dev_id]["sessions"] += 1
+            if acc in charges_by_device_month[dev_id][m]:
+                charges_by_device_month[dev_id][m][acc] += cost
+            charges_by_device_month[dev_id][m]["energy_kwh"] += energy
+            charges_by_device_month[dev_id][m]["sessions"] += 1
         for charging_device in (
             device_list.get("chargingDevices", []) if device_list else []
         ):
@@ -814,50 +816,74 @@ class NexxtmoveClient:
                     for r in sorted(records, key=lambda x: x.get("date", ""))
                     if r.get("date")
                 ]
-                # Append current month from charges_history if not in graph yet
-                if year == current_year_str and device_id in this_month_by_device:
-                    tm = this_month_by_device[device_id]
+                # Override graph months with charges_history data where available (more accurate)
+                dev_months = charges_by_device_month.get(device_id, {})
+                if dev_months:
                     graph_months_in_year = {
                         row["month"] for row in monthly_by_year[year]
                     }
-                    if this_month not in graph_months_in_year:
-                        monthly_by_year[year].append(
-                            {
-                                "month": this_month,
-                                "home": round(tm["home"], 2),
-                                "work": round(tm["work"], 2),
-                                "payment": round(tm["payment"], 2),
-                                "guest": round(tm["guest"], 2),
-                                "mur": round(tm["mur"], 2),
-                                "energy_kwh": round(tm["energy_kwh"], 3),
-                                "sessions": tm["sessions"],
-                            }
-                        )
+                    for m, tm in dev_months.items():
+                        if m[:4] != year:
+                            continue
+                        if m not in graph_months_in_year:
+                            # Month not in graph yet (e.g. current month) — append
+                            monthly_by_year[year].append(
+                                {
+                                    "month": m,
+                                    "home": round(tm["home"], 2),
+                                    "work": round(tm["work"], 2),
+                                    "payment": round(tm["payment"], 2),
+                                    "guest": round(tm["guest"], 2),
+                                    "mur": round(tm["mur"], 2),
+                                    "energy_kwh": round(tm["energy_kwh"], 3),
+                                    "sessions": tm["sessions"],
+                                }
+                            )
+                        else:
+                            # Override graph data with charges_history (more accurate for recent months)
+                            for row in monthly_by_year[year]:
+                                if row["month"] == m:
+                                    row["home"] = round(tm["home"], 2)
+                                    row["work"] = round(tm["work"], 2)
+                                    row["payment"] = round(tm["payment"], 2)
+                                    row["guest"] = round(tm["guest"], 2)
+                                    row["mur"] = round(tm["mur"], 2)
+                                    row["energy_kwh"] = round(tm["energy_kwh"], 3)
+                                    row["sessions"] = tm["sessions"]
+                                    break
+                    monthly_by_year[year].sort(key=lambda x: x["month"])
 
             if not yearly_rows:
                 continue
 
-            # Add this_month to current year total if not yet in graph
-            if device_id in this_month_by_device:
-                tm = this_month_by_device[device_id]
+            # Recalculate current year total from monthly_by_year (includes charges_history overrides)
+            if current_year_str in monthly_by_year:
                 cur_row = next(
                     (r for r in yearly_rows if r["year"] == current_year_str), None
                 )
-                cur_months = {
-                    row["month"]
-                    for row in monthly_by_year.get(current_year_str, [])
-                    if row["month"] != this_month
-                }
-                if this_month not in cur_months and cur_row:
-                    cur_row["home"] = round(cur_row["home"] + tm["home"], 2)
-                    cur_row["work"] = round(cur_row["work"] + tm["work"], 2)
-                    cur_row["payment"] = round(cur_row["payment"] + tm["payment"], 2)
-                    cur_row["guest"] = round(cur_row["guest"] + tm["guest"], 2)
-                    cur_row["mur"] = round(cur_row["mur"] + tm["mur"], 2)
-                    cur_row["energy_kwh"] = round(
-                        cur_row["energy_kwh"] + tm["energy_kwh"], 3
+                if cur_row:
+                    cur_row["home"] = round(
+                        sum(r["home"] for r in monthly_by_year[current_year_str]), 2
                     )
-                    cur_row["sessions"] += tm["sessions"]
+                    cur_row["work"] = round(
+                        sum(r["work"] for r in monthly_by_year[current_year_str]), 2
+                    )
+                    cur_row["payment"] = round(
+                        sum(r["payment"] for r in monthly_by_year[current_year_str]), 2
+                    )
+                    cur_row["guest"] = round(
+                        sum(r["guest"] for r in monthly_by_year[current_year_str]), 2
+                    )
+                    cur_row["mur"] = round(
+                        sum(r["mur"] for r in monthly_by_year[current_year_str]), 2
+                    )
+                    cur_row["energy_kwh"] = round(
+                        sum(r["energy_kwh"] for r in monthly_by_year[current_year_str]),
+                        3,
+                    )
+                    cur_row["sessions"] = sum(
+                        r["sessions"] for r in monthly_by_year[current_year_str]
+                    )
 
             current_year_row = next(
                 (r for r in yearly_rows if r["year"] == current_year_str), None
