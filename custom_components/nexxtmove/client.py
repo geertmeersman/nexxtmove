@@ -314,17 +314,17 @@ class NexxtmoveClient:
         ):
             self._fetch_charging_device_data(charging_device, data)
 
-        # Monthly cost sensors from charges history (always build, even if empty)
-        self._build_monthly_cost_sensors(
-            charges_history or {}, data, device_list, tz_name, year_graph_history or {}
-        )
-
-        # Year cost sensors from graph API
+        # Year cost sensors from graph API (must run before monthly construction)
         year_graph_history = year_graph_history or {}
         if needs_year_refresh:
-            self._refresh_year_graph_history(year_graph_history, device_list)
-        self._build_year_cost_sensors(year_graph_history, data, device_list)
+            self._refresh_year_graph_history(year_graph_history, device_list, tz_name)
+        self._build_year_cost_sensors(year_graph_history, data, device_list, tz_name)
         self.year_graph_history = year_graph_history
+
+        # Monthly cost sensors from charges history (always build, even if empty)
+        self._build_monthly_cost_sensors(
+            charges_history or {}, data, device_list, tz_name, year_graph_history
+        )
 
         return data
 
@@ -421,7 +421,9 @@ class NexxtmoveClient:
             monthly[device_key][month]["energy_kwh"] += energy
             monthly[device_key][month]["sessions"] += 1
 
-        this_month = datetime.now().strftime("%Y-%m")
+        import zoneinfo
+
+        this_month = datetime.now(zoneinfo.ZoneInfo(tz_name)).strftime("%Y-%m")
 
         # Iterate over all devices, not just those with charges
         for device_key, device_name, device_model in all_devices:
@@ -528,7 +530,10 @@ class NexxtmoveClient:
     # Year cost from graph API
     # ------------------------
     def _refresh_year_graph_history(
-        self, year_graph_history: dict, device_list: dict | bool
+        self,
+        year_graph_history: dict,
+        device_list: dict | bool,
+        tz_name: str = "Europe/Brussels",
     ) -> None:
         """Fetch graph data for all years, refresh only current year."""
         current_year = datetime.now().year
@@ -565,18 +570,18 @@ class NexxtmoveClient:
 
             for record in graph_data.get("records", []):
                 date = record.get("date", "")
-                local_month = self._graph_month(date)
+                local_month = self._graph_month(date, tz_name)
                 year = local_month[:4]
                 if not year:
                     continue
                 if year not in device_years:
                     device_years[year] = []
                 # Replace or append record for this month
-                month = self._graph_month(date)
+                month = self._graph_month(date, tz_name)
                 device_years[year] = [
                     r
                     for r in device_years[year]
-                    if self._graph_month(r.get("date", "")) != month
+                    if self._graph_month(r.get("date", ""), tz_name) != month
                 ]
                 device_years[year].append(record)
 
@@ -608,7 +613,11 @@ class NexxtmoveClient:
                         device_years[first_data_year] = records[first_data_idx:]
 
     def _build_year_cost_sensors(
-        self, year_graph_history: dict, data: dict, device_list: dict | bool
+        self,
+        year_graph_history: dict,
+        data: dict,
+        device_list: dict | bool,
+        tz_name: str = "Europe/Brussels",
     ) -> None:
         """Build year_cost sensors per charging device from graph history."""
         for charging_device in (
@@ -674,7 +683,7 @@ class NexxtmoveClient:
                 # Monthly breakdown per year
                 monthly_by_year[year] = [
                     {
-                        "month": self._graph_month(r.get("date", "")),
+                        "month": self._graph_month(r.get("date", ""), tz_name),
                         "home": round(
                             r.get("detailsPerAccount", {})
                             .get("HOME", {})
