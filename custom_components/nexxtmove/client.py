@@ -561,8 +561,18 @@ class NexxtmoveClient:
             if not device_years:
                 start_date = "20200101"
             else:
-                # Only refresh current year, past years are immutable
-                start_date = f"{current_year}0101"
+                # Refresh current year; also refresh previous year if we just crossed into a new year
+                prev_year = current_year - 1
+                prev_year_str = str(prev_year)
+                prev_year_refreshed = any(
+                    any((r.get("energyWh") or 0) > 0 for r in months)
+                    for y, months in device_years.items()
+                    if y == prev_year_str
+                )
+                if not prev_year_refreshed and prev_year_str in device_years:
+                    start_date = f"{prev_year}0101"
+                else:
+                    start_date = f"{current_year}0101"
 
             end_date = datetime.now().strftime("%Y%m%d")
             graph_data = self.charging_device_graph(device_id, start_date, end_date)
