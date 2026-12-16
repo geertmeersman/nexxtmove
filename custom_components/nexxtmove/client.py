@@ -354,8 +354,9 @@ class NexxtmoveClient:
     def _graph_month(date_str: str, tz_name: str = "Europe/Brussels") -> str:
         """Return YYYY-MM for a graph API end-of-month UTC date.
 
-        The API returns end-of-month timestamps (e.g. 2025-07-31T22:00:00Z).
-        Subtracting 1 minute keeps us within the correct month before converting.
+        The API returns end-of-month timestamps (e.g. 2025-07-31T22:00:00Z)
+        which represent data for the following month. Adding 1 day moves into
+        the correct month before converting to local timezone.
         """
         from datetime import timedelta
         import zoneinfo
@@ -364,7 +365,7 @@ class NexxtmoveClient:
             return ""
         try:
             dt = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
-            dt -= timedelta(minutes=1)
+            dt += timedelta(days=1)
             return dt.astimezone(zoneinfo.ZoneInfo(tz_name)).strftime("%Y-%m")
         except (ValueError, TypeError):
             return date_str[:7]
