@@ -361,6 +361,7 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug("Rate limited, backing off")
             self.client.is_rate_limited = False
             self.update_interval = COORDINATOR_RATE_LIMITED_UPDATE_INTERVAL
+            return self.data or {}
         else:
             self.last_success_time = datetime.now(timezone.utc)
             new_history = getattr(self.client, "year_graph_history", None)
