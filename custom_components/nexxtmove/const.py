@@ -9,7 +9,7 @@ from homeassistant.const import Platform
 
 from .models import NexxtmoveEnvironment
 
-PLATFORMS: Final = [Platform.SENSOR, Platform.SWITCH]
+PLATFORMS: Final = [Platform.SENSOR, Platform.SWITCH, Platform.BUTTON]
 
 ATTRIBUTION: Final = "Data provided by Nexxtmove"
 
@@ -26,6 +26,8 @@ CARD_FILENAME: Final = "nexxtmove-device-card.js"
 CARD_URL: Final = f"/{DOMAIN}/{CARD_FILENAME}"
 CARD_ICON_FILENAME: Final = "nexxtmove-icon.png"
 CARD_ICON_URL: Final = f"/{DOMAIN}/{CARD_ICON_FILENAME}"
+CHART_CARD_FILENAME: Final = "nexxtmove-year-chart-card.js"
+CHART_CARD_URL: Final = f"/{DOMAIN}/{CHART_CARD_FILENAME}"
 CARD_REGISTERED: Final = "card_registered"
 NAME = manifest_data.get("name")
 VERSION = manifest_data.get("version")
@@ -53,10 +55,20 @@ BASE_HEADERS = {
     "User-Agent": f"Home Assistant Integration Nexxtmove {VERSION}",
 }
 
-UNRECORDED_ATTRIBUTES = {"charges", "events", "dates", "values", "locations"}
+UNRECORDED_ATTRIBUTES = {
+    "charges",
+    "events",
+    "dates",
+    "values",
+    "locations",
+    "monthly",
+    "yearly",
+    "monthly_by_year",
+}
 
 COORDINATOR_UPDATE_INTERVAL = timedelta(minutes=120)
 COORDINATOR_RATE_LIMITED_UPDATE_INTERVAL = timedelta(minutes=20)
+COORDINATOR_YEAR_PENDING_UPDATE_INTERVAL = timedelta(minutes=20)
 API_RATE_LIMIT = timedelta(minutes=15)
 CONNECTION_RETRY = 1
 REQUEST_TIMEOUT = 20

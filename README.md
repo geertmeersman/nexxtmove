@@ -10,9 +10,11 @@ A Home Assistant integration to monitor your EV charging and manage your chargin
 ## Features
 
 - ⚡ Charging device & point monitoring
-- 📊 Charges history & consumption
-- 📍 Location sensors
+- 📊 Monthly & yearly cost/energy history with built-in chart
+- 🔄 Persistent charge session history
+- 📍 Residential & work location sensors
 - 👤 Profile & company info
+- 🃏 Built-in Lovelace card with year chart
 
 ---
 
@@ -44,6 +46,7 @@ A Home Assistant integration to monitor your EV charging and manage your chargin
   - [Features](#features)
   - [Table of contents](#table-of-contents)
   - [Sensors](#sensors)
+  - [How it works](#how-it-works)
   - [Installation](#installation)
     - [Using the Home Assistant Marketplace (recommended)](#using-the-home-assistant-marketplace-recommended)
     - [Manual](#manual)
@@ -57,10 +60,38 @@ A Home Assistant integration to monitor your EV charging and manage your chargin
 
 | Platform | Entities |
 | --- | --- |
-| `sensor` | Profile, company, charging devices, charging points, charges history, consumption, locations |
+| `sensor` | Profile, company, charging devices & points, monthly/yearly cost & energy history, charge session history, locations |
+| `button` | Refresh (triggers immediate data update) |
 | `switch` | _(reserved for future use)_ |
 
 → Full entity reference: [docs/entities.md](docs/entities.md)
+
+## How it works
+
+### Update cycle
+
+The integration polls the Nexxtmove API every **2 hours**. When rate limited, it backs off to every **20 minutes** until the limit clears.
+
+### What gets fetched each update
+
+| Data | Frequency | Notes |
+| --- | --- | --- |
+| Profile, company, locations | Every update | |
+| Charging devices & points | Every update | |
+| Recent charge sessions | Every update | Last 20 sessions; merged into persistent store by `csid` |
+| Monthly cost & energy | Every update | Derived from persistent charge session store |
+| Year graph history (current year) | Once per day | Fetched from graph API; previous years are immutable once stored |
+| Year graph history (full, from 2020) | Once, on first run | Only fetched when no history exists yet |
+
+### Refresh button
+
+The **Refresh** button (on the account device) triggers an immediate update outside the normal 2-hour cycle. It also forces a year graph refresh for the current year. Useful after a charging session completes or after a HA restart.
+
+### API rate limit
+
+The Nexxtmove API applies a rate limiter: **burst of 15 requests**, replenished at **1 request per minute**. Each full update uses approximately 8–12 requests depending on the number of devices and charging points. Avoid triggering the refresh button repeatedly in a short time — this will cause a 429 rate limit response and the integration will back off automatically.
+
+→ See also: [docs/troubleshooting.md](docs/troubleshooting.md)
 
 ## Installation
 
@@ -91,6 +122,8 @@ The integration ships a built-in Lovelace card that is automatically registered 
 
 ![Nexxtmove Device Card](https://raw.githubusercontent.com/geertmeersman/nexxtmove/main/images/screenshots/nexxtmove-device-card.png)
 
+![Nexxtmove Year Card](https://raw.githubusercontent.com/geertmeersman/nexxtmove/main/images/screenshots/nexxtmove-year-card.png)
+
 ```yaml
 type: custom:nexxtmove-device-card
 device_id: <your_device_id>
@@ -120,7 +153,7 @@ Contributions are welcome! Please read the [Contribution Guidelines](CONTRIBUTIN
 
 The code of this integration has been written by analysing the calls made by the Nexxtmove mobile application to the Nexxtmove.me platform.
 
-🚨 **Disclaimer:** This project is not affiliated with Nexxtmove/Powerdale.
+🚨 **Disclaimer:** This project is not affiliated with Nexxtmove.
 
 ---
 

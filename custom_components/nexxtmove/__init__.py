@@ -25,8 +25,11 @@ from .const import (
     CARD_ICON_URL,
     CARD_REGISTERED,
     CARD_URL,
+    CHART_CARD_FILENAME,
+    CHART_CARD_URL,
     COORDINATOR_RATE_LIMITED_UPDATE_INTERVAL,
     COORDINATOR_UPDATE_INTERVAL,
+    COORDINATOR_YEAR_PENDING_UPDATE_INTERVAL,
     DOMAIN,
     PLATFORMS,
 )
@@ -43,6 +46,7 @@ async def _async_register_card(hass: HomeAssistant) -> None:
 
     card_path = Path(__file__).parent / "frontend" / CARD_FILENAME
     icon_path = Path(__file__).parent / "frontend" / CARD_ICON_FILENAME
+    chart_card_path = Path(__file__).parent / "frontend" / CHART_CARD_FILENAME
     if not await hass.async_add_executor_job(card_path.is_file):
         _LOGGER.warning(
             "Lovelace card %s not found, it will not be registered", card_path
@@ -52,6 +56,10 @@ async def _async_register_card(hass: HomeAssistant) -> None:
     static_paths = [StaticPathConfig(CARD_URL, str(card_path), False)]
     if await hass.async_add_executor_job(icon_path.is_file):
         static_paths.append(StaticPathConfig(CARD_ICON_URL, str(icon_path), True))
+    if await hass.async_add_executor_job(chart_card_path.is_file):
+        static_paths.append(
+            StaticPathConfig(CHART_CARD_URL, str(chart_card_path), False)
+        )
 
     try:
         await hass.http.async_register_static_paths(static_paths)
@@ -65,6 +73,7 @@ async def _async_register_card(hass: HomeAssistant) -> None:
 
     integration = await async_get_integration(hass, DOMAIN)
     url = f"{CARD_URL}?v={integration.version}"
+    chart_url = f"{CHART_CARD_URL}?v={integration.version}"
 
     data = hass.data.get(LOVELACE_DOMAIN)
     resources = (
@@ -79,9 +88,10 @@ async def _async_register_card(hass: HomeAssistant) -> None:
 
     if resources is None or not hasattr(resources, "async_create_item"):
         _LOGGER.warning(
-            "Could not register the Lovelace card automatically. Add %s as a "
-            "JavaScript module under Settings -> Dashboards -> Resources",
+            "Could not register the Lovelace card automatically. Add %s and %s as "
+            "JavaScript modules under Settings -> Dashboards -> Resources",
             url,
+            chart_url,
         )
         return
 
@@ -98,12 +108,27 @@ async def _async_register_card(hass: HomeAssistant) -> None:
         elif existing[0].get("url") != url:
             await resources.async_update_item(existing[0]["id"], {"url": url})
             _LOGGER.debug("Lovelace card resource updated to %s", url)
+        # Register chart card
+        existing_chart = [
+            item
+            for item in (resources.async_items() or [])
+            if str(item.get("url", "")).split("?", 1)[0] == CHART_CARD_URL
+        ]
+        if not existing_chart:
+            await resources.async_create_item({"res_type": "module", "url": chart_url})
+            _LOGGER.debug("Lovelace chart card registered as a resource: %s", chart_url)
+        elif existing_chart[0].get("url") != chart_url:
+            await resources.async_update_item(
+                existing_chart[0]["id"], {"url": chart_url}
+            )
+            _LOGGER.debug("Lovelace chart card resource updated to %s", chart_url)
     except (HomeAssistantError, KeyError, TypeError, ValueError) as err:
         _LOGGER.warning(
-            "Could not register the Lovelace card automatically (%s). Add %s as "
-            "a JavaScript module under Settings -> Dashboards -> Resources",
+            "Could not register the Lovelace card automatically (%s). Add %s and %s as "
+            "JavaScript modules under Settings -> Dashboards -> Resources",
             err,
             url,
+            chart_url,
         )
 
 
@@ -123,6 +148,36 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
 
         hass.config_entries.async_update_entry(config_entry, version=2)
         _LOGGER.debug("Migration to version 2 complete")
+
+    if config_entry.version == 2:
+        entity_reg = er.async_get(hass)
+        entries = er.async_entries_for_config_entry(entity_reg, config_entry.entry_id)
+        for entity in entries:
+            if entity.unique_id and (
+                "_period_" in entity.unique_id
+                or "_month_" in entity.unique_id
+                or entity.unique_id.endswith("_pin")
+            ):
+                entity_reg.async_remove(entity.entity_id)
+                _LOGGER.debug(
+                    f"Migrated entity {entity.entity_id}: removed old period/month/pin sensor"
+                )
+
+        hass.config_entries.async_update_entry(config_entry, version=3)
+        _LOGGER.debug("Migration to version 3 complete")
+
+    if config_entry.version == 3:
+        entity_reg = er.async_get(hass)
+        entries = er.async_entries_for_config_entry(entity_reg, config_entry.entry_id)
+        for entity in entries:
+            if entity.unique_id and entity.unique_id.endswith("_monthly_cost"):
+                entity_reg.async_remove(entity.entity_id)
+                _LOGGER.debug(
+                    f"Migrated entity {entity.entity_id}: removed redundant monthly_cost sensor"
+                )
+
+        hass.config_entries.async_update_entry(config_entry, version=4)
+        _LOGGER.debug("Migration to version 4 complete")
 
     return True
 
@@ -209,6 +264,9 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
         self.store = store
         self.charges_history: dict = {}
         self.last_success_time = None
+        self.year_graph_history: dict = {}
+        self.last_year_refresh: dict = {}
+        self.force_refresh: bool = False
         _LOGGER.debug("Init")
 
     async def async_config_entry_first_refresh(self) -> None:
@@ -219,6 +277,15 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
             last_success = stored.get("last_success_time")
             if last_success:
                 self.last_success_time = datetime.fromisoformat(last_success)
+            self.year_graph_history = stored.get("year_graph_history", {})
+            raw_lyr = stored.get("last_year_refresh")
+            # migrate old string format to dict
+            if isinstance(raw_lyr, str):
+                self.last_year_refresh = {}
+            elif isinstance(raw_lyr, dict):
+                self.last_year_refresh = raw_lyr
+            else:
+                self.last_year_refresh = {}
             stored_data = stored.get("data", {})
             if stored_data:
                 self.data = {
@@ -240,6 +307,8 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
                     if self.last_success_time
                     else None
                 ),
+                "year_graph_history": self.year_graph_history,
+                "last_year_refresh": self.last_year_refresh,
                 "data": {
                     key: item.to_dict() for key, item in (self.data or {}).items()
                 },
@@ -261,18 +330,23 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
         """Update data."""
         now = datetime.now(timezone.utc)
 
-        if self.last_success_time and self.data:
+        if self.last_success_time and self.data and not self.force_refresh:
             last = self.last_success_time
             if last.tzinfo is None:
                 last = last.replace(tzinfo=timezone.utc)
             if now - last < API_RATE_LIMIT:
                 _LOGGER.debug("Skipping update: within rate limit window")
                 return self.data
+        self.force_refresh = False
         _LOGGER.debug("Updating")
 
         try:
             items = await self.hass.async_add_executor_job(
-                self.client.fetch_data, self.charges_history
+                self.client.fetch_data,
+                self.charges_history,
+                self.year_graph_history,
+                self.last_year_refresh,
+                self.hass.config.time_zone,
             )
         except ConnectionError as exception:
             raise UpdateFailed(f"ConnectionError {exception}") from exception
@@ -287,9 +361,21 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug("Rate limited, backing off")
             self.client.is_rate_limited = False
             self.update_interval = COORDINATOR_RATE_LIMITED_UPDATE_INTERVAL
+            return self.data or {}
         else:
-            self.update_interval = COORDINATOR_UPDATE_INTERVAL
             self.last_success_time = datetime.now(timezone.utc)
+            new_history = getattr(self.client, "year_graph_history", None)
+            new_lyr = getattr(self.client, "last_year_refresh", None)
+            if new_history is not None:
+                self.year_graph_history = new_history
+            if new_lyr is not None:
+                self.last_year_refresh = new_lyr
+            year_complete = getattr(self.client, "year_graph_history_complete", False)
+            self.update_interval = (
+                COORDINATOR_UPDATE_INTERVAL
+                if year_complete
+                else COORDINATOR_YEAR_PENDING_UPDATE_INTERVAL
+            )
 
         items: list[NexxtmoveItem] = items
 
@@ -326,7 +412,7 @@ class NexxtmoveDataUpdateCoordinator(DataUpdateCoordinator):
             if stale_items := current_items - fetched_items:
                 for device_key in stale_items:
                     if device := self._device_registry.async_get_device_by_identifier(
-                        (DOMAIN, device_key)
+                        (DOMAIN, device_key), self._config_entry_id
                     ):
                         self._device_registry.async_remove_device(device.id)
 
