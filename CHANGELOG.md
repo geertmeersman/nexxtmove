@@ -1,5 +1,142 @@
 # Changelog
 
+## [v1.4.0](https://github.com/geertmeersman/nexxtmove/tree/v1.4.0) (2026-12-17)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta31...v1.4.0)
+
+**Merged pull requests:**
+
+- feat: monthly/yearly cost history, year chart, combined chart card, refresh button [\#293](https://github.com/geertmeersman/nexxtmove/pull/293) ([geertmeersman](https://github.com/geertmeersman))
+
+## [v1.3.2.beta31](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta31) (2026-12-17)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta30...v1.3.2.beta31)
+
+## [v1.3.2.beta30](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta30) (2026-12-17)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta29...v1.3.2.beta30)
+
+## [v1.3.2.beta29](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta29) (2026-12-17)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta28...v1.3.2.beta29)
+
+## [v1.3.2.beta28](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta28) (2026-12-17)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta27...v1.3.2.beta28)
+
+## [v1.3.2.beta27](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta27) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta26...v1.3.2.beta27)
+
+## [v1.3.2.beta26](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta26) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta25...v1.3.2.beta26)
+
+## [v1.3.2.beta25](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta25) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta24...v1.3.2.beta25)
+
+## [v1.3.2.beta24](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta24) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta23...v1.3.2.beta24)
+
+## [v1.3.2.beta23](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta23) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta22...v1.3.2.beta23)
+
+## [v1.3.2.beta22](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta22) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta21...v1.3.2.beta22)
+
+## [v1.3.2.beta21](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta21) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta20...v1.3.2.beta21)
+
+## [v1.3.2.beta20](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta20) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta19...v1.3.2.beta20)
+
+## [v1.3.2.beta19](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta19) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta18...v1.3.2.beta19)
+
+## [v1.3.2.beta18](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta18) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta17...v1.3.2.beta18)
+
+## [v1.3.2.beta17](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta17) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta16...v1.3.2.beta17)
+
+## [v1.3.2.beta16](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta16) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta15...v1.3.2.beta16)
+
+## [v1.3.2.beta15](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta15) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta14...v1.3.2.beta15)
+
+## [v1.3.2.beta14](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta14) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta13...v1.3.2.beta14)
+
+## [v1.3.2.beta13](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta13) (2026-12-16)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta12...v1.3.2.beta13)
+
+## [v1.3.2.beta12](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta12) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta11...v1.3.2.beta12)
+
+## [v1.3.2.beta11](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta11) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta10...v1.3.2.beta11)
+
+## [v1.3.2.beta10](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta10) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta8...v1.3.2.beta10)
+
+## [v1.3.2.beta8](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta8) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta7...v1.3.2.beta8)
+
+## [v1.3.2.beta7](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta7) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta6...v1.3.2.beta7)
+
+## [v1.3.2.beta6](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta6) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta5...v1.3.2.beta6)
+
+## [v1.3.2.beta5](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta5) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta4...v1.3.2.beta5)
+
+## [v1.3.2.beta4](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta4) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta3...v1.3.2.beta4)
+
+## [v1.3.2.beta3](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta3) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta2...v1.3.2.beta3)
+
+## [v1.3.2.beta2](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta2) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta9...v1.3.2.beta2)
+
+## [v1.3.2.beta9](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta9) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2.beta1...v1.3.2.beta9)
+
+**Merged pull requests:**
+
+- chore\(deps\): bump github/codeql-action from 4.39.5 to 4.39.6 [\#291](https://github.com/geertmeersman/nexxtmove/pull/291) ([dependabot[bot]](https://github.com/apps/dependabot))
+- fix: set minimum HA version 2026.12.0 in manifest, remove VERSION file [\#290](https://github.com/geertmeersman/nexxtmove/pull/290) ([geertmeersman](https://github.com/geertmeersman))
+
+## [v1.3.2.beta1](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2.beta1) (2026-12-15)
+
+[Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.2...v1.3.2.beta1)
+
 ## [v1.3.2](https://github.com/geertmeersman/nexxtmove/tree/v1.3.2) (2026-12-08)
 
 [Full Changelog](https://github.com/geertmeersman/nexxtmove/compare/v1.3.1...v1.3.2)
