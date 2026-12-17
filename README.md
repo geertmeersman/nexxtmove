@@ -122,6 +122,8 @@ The integration ships a built-in Lovelace card that is automatically registered 
 
 ![Nexxtmove Device Card](https://raw.githubusercontent.com/geertmeersman/nexxtmove/main/images/screenshots/nexxtmove-device-card.png)
 
+![Nexxtmove Year Card](https://raw.githubusercontent.com/geertmeersman/nexxtmove/main/images/screenshots/nexxtmove-year-card.png)
+
 ```yaml
 type: custom:nexxtmove-device-card
 device_id: <your_device_id>
