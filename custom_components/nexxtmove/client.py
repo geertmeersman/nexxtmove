@@ -665,6 +665,7 @@ class NexxtmoveClient:
 
         tz = zoneinfo.ZoneInfo(tz_name)
         current_year_str = str(datetime.now(tz).year)
+        this_month = datetime.now(tz).strftime("%Y-%m")
 
         # Build point_to_device map for charges_history lookup
         point_to_device: dict[int, str] = {}
@@ -836,8 +837,8 @@ class NexxtmoveClient:
                                     "sessions": tm["sessions"],
                                 }
                             )
-                        else:
-                            # Override graph data with charges_history (more accurate for recent months)
+                        elif m >= this_month:
+                            # Only override current month with charges_history (more accurate)
                             for row in monthly_by_year[year]:
                                 if row["month"] == m:
                                     row["home"] = round(tm["home"], 2)
