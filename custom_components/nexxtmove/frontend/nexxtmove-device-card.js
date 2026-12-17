@@ -523,7 +523,6 @@ class NexxtmoveDeviceCard extends HTMLElement {
 const NEXXTMOVE_DEVICE_CARD_VERSION = 'v1.3.2';
 customElements.define('nexxtmove-device-card', NexxtmoveDeviceCard);
 console.info(`%c NEXXTMOVE-DEVICE-CARD %c ${NEXXTMOVE_DEVICE_CARD_VERSION} `, 'color:#fff;background:#1976d2;font-weight:700;', 'color:#1976d2;background:#e3f2fd;font-weight:700;');
-console.info('%c NEXXTMOVE-DEVICE-CARD %c v1.3.2 ', 'color:#fff;background:#1976d2;font-weight:700;', 'color:#1976d2;background:#e3f2fd;font-weight:700;');
 
 // -------------------------------------------------------
 // Editor
