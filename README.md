@@ -131,7 +131,6 @@ device_id: <your_device_id>
 
 → Lovelace examples: [docs/lovelace.md](docs/lovelace.md)
 
-→ Screenshots: [docs/screenshots.md](docs/screenshots.md)
 
 ---
 
