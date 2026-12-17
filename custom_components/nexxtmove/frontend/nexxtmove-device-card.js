@@ -130,7 +130,9 @@ class NexxtmoveDeviceCard extends HTMLElement {
         else if (entityId.endsWith('_year_cost'))
           result.year_cost_sensor = entityId;
         else if (entityId.includes('_charging_point_') && !entityId.endsWith('_price') && !entityId.endsWith('_events'))
-          result.charging_point_sensor = entityId;
+          if (!result.charging_point_sensor) result.charging_point_sensor = entityId;
+          else if ((this._hass.states[entityId]?.state || '').toUpperCase() === 'CHARGING')
+            result.charging_point_sensor = entityId;
       }
       if (entityId.endsWith('_recent_charges'))
         result.recent_charges_sensor = entityId;
@@ -168,7 +170,7 @@ class NexxtmoveDeviceCard extends HTMLElement {
 
   _statusColor(status) {
     switch ((status || '').toUpperCase()) {
-      case 'CHARGING': return 'var(--success-color, #4caf50)';
+      case 'CHARGING': return '#4caf50';
       case 'OFFLINE':  return 'var(--error-color, #e05c6a)';
       default:         return 'var(--secondary-text-color)';
     }
@@ -176,7 +178,7 @@ class NexxtmoveDeviceCard extends HTMLElement {
 
   _statusBg(status) {
     switch ((status || '').toUpperCase()) {
-      case 'CHARGING': return 'var(--success-color-background, rgba(76,175,80,0.15))';
+      case 'CHARGING': return 'rgba(76,175,80,0.15)';
       case 'OFFLINE':  return 'rgba(224,92,106,0.15)';
       default:         return 'var(--secondary-background-color)';
     }

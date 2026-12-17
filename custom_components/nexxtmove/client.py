@@ -454,11 +454,7 @@ class NexxtmoveClient:
                 for year_records in year_graph_history.get(device_id, {}).values():
                     for rec in year_records:
                         m = self._graph_month(rec.get("date", ""), tz_name)
-                        if (
-                            not m
-                            or (m in graph_months and m in months)
-                            or m >= this_month
-                        ):
+                        if not m or m >= this_month:
                             continue
                         details = rec.get("detailsPerAccount", {})
                         months[m] = {
