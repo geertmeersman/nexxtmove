@@ -47,6 +47,10 @@ jobs:
         run: |
           sed -i 's/"version": ".*"/"version": "${{ steps.version.outputs.tag }}"/g' \
             custom_components/$GITHUB_REPO/manifest.json
+          sed -i "s/const NEXXTMOVE_DEVICE_CARD_VERSION = '.*'/const NEXXTMOVE_DEVICE_CARD_VERSION = '${{ steps.version.outputs.tag }}'/" \
+            custom_components/$GITHUB_REPO/frontend/nexxtmove-device-card.js
+          sed -i "s/const NEXXTMOVE_YEAR_CHART_CARD_VERSION = '.*'/const NEXXTMOVE_YEAR_CHART_CARD_VERSION = '${{ steps.version.outputs.tag }}'/" \
+            custom_components/$GITHUB_REPO/frontend/nexxtmove-year-chart-card.js
 
       - name: 📦 Create zip file
         env:
