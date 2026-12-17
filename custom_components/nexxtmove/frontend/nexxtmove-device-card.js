@@ -309,7 +309,6 @@ class NexxtmoveDeviceCard extends HTMLElement {
             width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
             background: var(--secondary-background-color);
             display: flex; align-items: center; justify-content: center;
-            border: 2px solid ${this._statusColor(pointStatus)};
           }
           .header-text { flex: 1; min-width: 0; }
           .header-name { font-size: 1em; font-weight: 700; }
@@ -318,8 +317,6 @@ class NexxtmoveDeviceCard extends HTMLElement {
             position: absolute; top: 6px; right: 5px;
             font-size: 0.65em; font-weight: 700; padding: 2px 7px; border-radius: 8px;
             letter-spacing: 0.05em;
-            background: ${this._statusBg(pointStatus)};
-            color: ${this._statusColor(pointStatus)};
           }
           .chips {
             display: flex; flex-wrap: wrap; gap: 8px;
@@ -362,7 +359,7 @@ class NexxtmoveDeviceCard extends HTMLElement {
         </style>
 
         <div class="header" id="header">
-          <div class="icon-wrap">
+          <div class="icon-wrap" style="border: 2px solid ${this._statusColor(pointStatus)}">
             <img src="/nexxtmove/nexxtmove-icon.png" alt="Nexxtmove" style="width:26px;height:26px;object-fit:contain;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
             <ha-icon icon="mdi:ev-station" style="--mdc-icon-size:26px; color:var(--primary-color);display:none;"></ha-icon>
           </div>
@@ -370,7 +367,7 @@ class NexxtmoveDeviceCard extends HTMLElement {
             <div class="header-name">${_esc(name)}</div>
             <div class="header-sub">${_esc(building)}${lastComm ? ` · ${_esc(lastComm)}` : ''}</div>
           </div>
-          <div class="status-badge">${_esc(pointStatus || '—')}</div>
+          <div class="status-badge" style="background:${this._statusBg(pointStatus)};color:${this._statusColor(pointStatus)}">${_esc(pointStatus || '—')}</div>
         </div>
 
         ${show.stats || show.non_invoiced || show.price || show.max_power ? `
