@@ -190,7 +190,10 @@ class NexxtmoveYearChartCard extends HTMLElement {
   }
 }
 
+const NEXXTMOVE_YEAR_CHART_CARD_VERSION = 'v1.3.2';
 customElements.define('nexxtmove-year-chart-card', NexxtmoveYearChartCard);
+console.info(`%c NEXXTMOVE-YEAR-CHART-CARD %c ${NEXXTMOVE_YEAR_CHART_CARD_VERSION} `, 'color:#fff;background:#1976d2;font-weight:700;', 'color:#1976d2;background:#e3f2fd;font-weight:700;');
+console.info('%c NEXXTMOVE-YEAR-CHART-CARD %c v1.3.2 ', 'color:#fff;background:#1976d2;font-weight:700;', 'color:#1976d2;background:#e3f2fd;font-weight:700;');
 
 class NexxtmoveYearChartCardEditor extends HTMLElement {
   set hass(hass) { this._hass = hass; this._tryRender(); }
